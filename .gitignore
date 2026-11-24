@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+.pytest_cache/
+
+# Angular / Node.js
+node_modules/
+.angular/
+dist/
+coverage/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets.json
+
+# Uploaded documents and sensitive data
+uploads/
+documents/
+private_data/
+*.pdf
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.loggit rm --cached frontend
+
+# Temporary files
+tmp/
+temp/
+
+# Git history backups
+.git-old/
+frontend-git-backup/

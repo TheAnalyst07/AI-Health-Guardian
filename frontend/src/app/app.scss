@@ -1,0 +1,287 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #f4f7fb;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  font-family: Arial, sans-serif;
+  color: #1e293b;
+}
+
+.page-header {
+  text-align: center;
+  margin-bottom: 35px;
+
+  h1 {
+    color: #1565c0;
+    font-size: 38px;
+    margin-bottom: 12px;
+  }
+
+  p {
+    font-size: 17px;
+    color: #64748b;
+  }
+}
+
+.backend-status {
+  display: inline-block;
+  margin-top: 15px;
+  padding: 9px 18px;
+  border-radius: 20px;
+  background: #dcfce7;
+  color: #166534;
+  font-weight: 600;
+}
+
+.upload-card,
+.qa-section {
+  background: white;
+  padding: 35px;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.upload-card {
+  text-align: center;
+
+  h2 {
+    margin-bottom: 15px;
+  }
+
+  p {
+    color: #64748b;
+    margin-bottom: 25px;
+  }
+
+  input {
+    display: block;
+    margin: 20px auto;
+    max-width: 100%;
+  }
+
+  .message {
+    margin-top: 20px;
+    margin-bottom: 0;
+    color: #1565c0;
+  }
+}
+
+button {
+  background: #1565c0;
+  color: white;
+  border: none;
+  padding: 13px 28px;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #0d47a1;
+  }
+
+  &:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+  }
+}
+
+.results-section,
+.conditions-section,
+.qa-section {
+  margin-top: 40px;
+
+  h2 {
+    text-align: center;
+    margin-bottom: 15px;
+  }
+}
+
+.disclaimer,
+.section-description {
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+  margin-bottom: 25px;
+}
+
+.policy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.policy-card {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.03);
+
+  h3 {
+    font-size: 15px;
+    color: #64748b;
+    margin-top: 0;
+  }
+}
+
+.field-value {
+  font-size: 19px;
+  font-weight: 600;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.page-reference {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 12px;
+  color: #1565c0;
+  background: #eff6ff;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.condition-list,
+.source-list {
+  display: grid;
+  gap: 15px;
+}
+
+.condition-card,
+.source-card {
+  background: white;
+  padding: 20px 25px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+
+  p {
+    margin-top: 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+}
+
+.waiting-card {
+  border-left: 5px solid #f59e0b;
+}
+
+.exclusion-card {
+  border-left: 5px solid #ef4444;
+}
+
+.empty-state {
+  text-align: center;
+  background: #f8fafc;
+  padding: 20px;
+  border-radius: 10px;
+  color: #64748b;
+}
+
+.qa-section {
+  h2 {
+    color: #1565c0;
+  }
+}
+
+.question-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+
+  &:focus {
+    outline: 2px solid #93c5fd;
+    border-color: #1565c0;
+  }
+}
+
+.question-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.character-count {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.qa-results {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+
+  h3 {
+    color: #1e293b;
+  }
+}
+
+.qa-answer {
+  color: #475569;
+  line-height: 1.6;
+}
+
+.source-card {
+  background: #f8fafc;
+  border-left: 4px solid #1565c0;
+}
+
+.error-message {
+  margin-top: 20px;
+  color: #b91c1c;
+}
+
+.qa-disclaimer {
+  margin-top: 25px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 768px) {
+  .policy-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .container {
+    padding: 20px 14px;
+  }
+
+  .upload-card,
+  .qa-section {
+    padding: 22px;
+  }
+
+  .policy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .page-header h1 {
+    font-size: 30px;
+  }
+
+  .question-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
