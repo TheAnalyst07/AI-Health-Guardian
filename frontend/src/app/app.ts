@@ -1,6 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 
+// =====================================================
+// SHARED TYPES
+// =====================================================
+
 interface PolicyField {
   value: string | null;
   page: number | null;
@@ -42,6 +46,10 @@ interface PolicyQuestionResponse {
   answer: string;
   sources: PolicySource[];
 }
+
+// =====================================================
+// HOSPITAL BILL TYPES
+// =====================================================
 
 interface HospitalDetails {
   hospital_name: string | null;
@@ -87,6 +95,128 @@ interface HospitalBillResponse {
   analysis: HospitalBillAnalysis;
 }
 
+// =====================================================
+// CLAIM TYPES
+// =====================================================
+
+interface ClaimField {
+  value: string | number | null;
+  page: number | null;
+}
+
+interface ClaimInformation {
+  claim_number: ClaimField;
+  policy_number: ClaimField;
+  insurance_company: ClaimField;
+  claim_status: ClaimField;
+  claim_amount: ClaimField;
+  approved_amount: ClaimField;
+  deducted_amount: ClaimField;
+  rejection_reason: ClaimField;
+  decision_date: ClaimField;
+}
+
+interface ClaimFinancialSummary {
+  claimed_amount: number | null;
+  approved_amount: number | null;
+  stated_deduction: number | null;
+  calculated_difference: number | null;
+  deduction_breakdown_total: number | null;
+  reconciliation_difference: number | null;
+  breakdown_difference: number | null;
+}
+
+interface ClaimDeduction {
+  reason: string;
+  amount: number;
+  page: number;
+}
+
+interface RequestedDocument {
+  document: string;
+  page: number;
+}
+
+interface ClaimAnalysis {
+  claim_information: ClaimInformation;
+  normalized_claim_status: string;
+  financial_summary: ClaimFinancialSummary;
+  deductions: ClaimDeduction[];
+  requested_documents: RequestedDocument[];
+  warnings: string[];
+  clarification_questions: string[];
+  message: string;
+}
+
+interface ClaimAnalysisResponse {
+  filename: string;
+  total_pages: number;
+  analysis: ClaimAnalysis;
+}
+
+// =====================================================
+// COMBINED CLAIM TYPES
+// =====================================================
+
+interface CombinedSource {
+  document: string;
+  page: number;
+  field?: string;
+}
+
+interface CombinedCheck {
+  check: string;
+  status: 'matched' | 'review' | 'not_verified';
+  message: string;
+  sources: CombinedSource[];
+}
+
+interface CombinedSummary {
+  hospital_bill_total: number | null;
+  claimed_amount: number | null;
+  approved_amount: number | null;
+  deducted_amount: number | null;
+  claim_status: string;
+}
+
+interface CombinedPolicyReview {
+  deduction_related_findings: CombinedCheck[];
+  waiting_periods_for_review: PolicyField[];
+  exclusions_for_review: PolicyField[];
+}
+
+interface CombinedRequestedDocument {
+  document: string;
+  page: number;
+  status: string;
+  message: string;
+}
+
+interface CombinedReview {
+  summary: CombinedSummary;
+  document_checks: CombinedCheck[];
+  policy_review: CombinedPolicyReview;
+  requested_documents: CombinedRequestedDocument[];
+  policy_identity_verified: boolean;
+  review_items_count: number;
+  not_verified_items_count: number;
+  message: string;
+  disclaimer: string;
+}
+
+interface CombinedClaimResponse {
+  documents: {
+    policy: string;
+    hospital_bill: string;
+    claim_letter: string;
+  };
+  combined_review: CombinedReview;
+}
+
+// =====================================================
+// ANGULAR COMPONENT
+// =====================================================
+
 @Component({
   selector: 'app-root',
   imports: [],
@@ -101,11 +231,10 @@ export class App {
 
   backendStatus = signal('Checking backend...');
 
-  // Insurance policy
+  // Policy analyzer
   selectedFile = signal<File | null>(null);
   isUploading = signal(false);
   uploadMessage = signal('');
-
   policyData = signal<PolicyInformation | null>(null);
   additionalConditions = signal<AdditionalConditions | null>(null);
 
@@ -120,6 +249,26 @@ export class App {
   isAnalyzingBill = signal(false);
   billMessage = signal('');
   billData = signal<HospitalBillAnalysis | null>(null);
+
+  // Claim analyzer
+  selectedClaimFile = signal<File | null>(null);
+  isAnalyzingClaim = signal(false);
+  claimMessage = signal('');
+  claimData = signal<ClaimAnalysis | null>(null);
+
+  // Combined claim analyzer
+  combinedPolicyFile = signal<File | null>(null);
+  combinedBillFile = signal<File | null>(null);
+  combinedClaimFile = signal<File | null>(null);
+
+  isAnalyzingCombined = signal(false);
+  combinedMessage = signal('');
+  combinedData = signal<CombinedReview | null>(null);
+  combinedDocuments = signal<CombinedClaimResponse['documents'] | null>(null);
+
+  // =====================================================
+  // COMPUTED FIELDS
+  // =====================================================
 
   policyFields = computed(() => {
     const policy = this.policyData();
@@ -139,6 +288,47 @@ export class App {
     ];
   });
 
+  claimFields = computed(() => {
+    const claim = this.claimData();
+
+    if (!claim) {
+      return [];
+    }
+
+    const info = claim.claim_information;
+
+    return [
+      { label: 'Claim Number', data: info.claim_number },
+      { label: 'Policy Number', data: info.policy_number },
+      { label: 'Insurance Company', data: info.insurance_company },
+      { label: 'Claim Status', data: info.claim_status },
+      { label: 'Decision Date', data: info.decision_date }
+    ];
+  });
+
+  combinedMatchedCount = computed(() => {
+    return this.combinedData()?.document_checks.filter(
+      check => check.status === 'matched'
+    ).length ?? 0;
+  });
+
+  combinedChecks = computed(() => {
+    const review = this.combinedData();
+
+    if (!review) {
+      return [];
+    }
+
+    return [
+      ...review.document_checks,
+      ...review.policy_review.deduction_related_findings
+    ];
+  });
+
+  // =====================================================
+  // INITIALIZATION
+  // =====================================================
+
   constructor() {
     this.checkBackendHealth();
   }
@@ -157,7 +347,51 @@ export class App {
   }
 
   // =====================================================
-  // INSURANCE POLICY ANALYZER
+  // SHARED HELPERS
+  // =====================================================
+
+  private isValidPdf(file: File): boolean {
+    return (
+      file.name.toLowerCase().endsWith('.pdf') &&
+      (!file.type || file.type === 'application/pdf') &&
+      file.size > 0 &&
+      file.size <= 10 * 1024 * 1024
+    );
+  }
+
+  private getErrorMessage(error: any, fallback: string): string {
+    return typeof error.error?.detail === 'string'
+      ? error.error.detail
+      : fallback;
+  }
+
+  displayValue(
+    value: string | number | null | undefined
+  ): string {
+    if (value === null || value === undefined || value === '') {
+      return 'Not provided';
+    }
+
+    return String(value);
+  }
+
+  formatCurrency(
+    amount: number | null | undefined
+  ): string {
+    if (amount === null || amount === undefined) {
+      return 'Not available';
+    }
+
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount);
+  }
+
+  // =====================================================
+  // POLICY ANALYZER
   // =====================================================
 
   onFileSelected(event: Event): void {
@@ -168,7 +402,6 @@ export class App {
     this.policyData.set(null);
     this.additionalConditions.set(null);
     this.uploadMessage.set('');
-
     this.question.set('');
     this.questionResponse.set(null);
     this.questionError.set('');
@@ -177,16 +410,8 @@ export class App {
       return;
     }
 
-    if (
-      !file.name.toLowerCase().endsWith('.pdf') ||
-      (file.type && file.type !== 'application/pdf')
-    ) {
-      this.uploadMessage.set('Please select a valid PDF file.');
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      this.uploadMessage.set('PDF must not exceed 10 MB.');
+    if (!this.isValidPdf(file)) {
+      this.uploadMessage.set('Please select a valid PDF under 10 MB.');
       return;
     }
 
@@ -210,42 +435,37 @@ export class App {
     this.questionError.set('');
     this.uploadMessage.set('Analyzing insurance policy...');
 
-    this.http
-      .post<PolicyAnalysisResponse>(
-        'http://localhost:8000/analyze-policy',
-        formData
-      )
-      .subscribe({
-        next: response => {
-          if (
-            response.is_insurance_document &&
-            response.policy_information
-          ) {
-            this.policyData.set(response.policy_information);
+    this.http.post<PolicyAnalysisResponse>(
+      'http://localhost:8000/analyze-policy',
+      formData
+    ).subscribe({
+      next: response => {
+        if (
+          response.is_insurance_document &&
+          response.policy_information
+        ) {
+          this.policyData.set(response.policy_information);
 
-            this.additionalConditions.set(
-              response.additional_conditions ?? null
-            );
-
-            this.uploadMessage.set(
-              'Policy information extracted. Please verify all conditions against the original document.'
-            );
-          } else {
-            this.uploadMessage.set(response.message);
-          }
-
-          this.isUploading.set(false);
-        },
-        error: error => {
-          this.uploadMessage.set(
-            typeof error.error?.detail === 'string'
-              ? error.error.detail
-              : 'Unable to analyze the PDF.'
+          this.additionalConditions.set(
+            response.additional_conditions ?? null
           );
 
-          this.isUploading.set(false);
+          this.uploadMessage.set(
+            'Policy information extracted. Verify the original document.'
+          );
+        } else {
+          this.uploadMessage.set(response.message);
         }
-      });
+
+        this.isUploading.set(false);
+      },
+      error: error => {
+        this.uploadMessage.set(
+          this.getErrorMessage(error, 'Unable to analyze policy.')
+        );
+        this.isUploading.set(false);
+      }
+    });
   }
 
   getWaitingPeriods(): PolicyField[] {
@@ -256,7 +476,6 @@ export class App {
     }
 
     const fallback = this.policyData()?.waiting_period;
-
     return fallback?.value ? [fallback] : [];
   }
 
@@ -268,7 +487,6 @@ export class App {
     }
 
     const fallback = this.policyData()?.exclusions;
-
     return fallback?.value ? [fallback] : [];
   }
 
@@ -297,7 +515,6 @@ export class App {
     }
 
     const formData = new FormData();
-
     formData.append('file', file);
     formData.append('question', currentQuestion);
 
@@ -305,26 +522,24 @@ export class App {
     this.questionResponse.set(null);
     this.questionError.set('');
 
-    this.http
-      .post<PolicyQuestionResponse>(
-        'http://localhost:8000/ask-policy',
-        formData
-      )
-      .subscribe({
-        next: response => {
-          this.questionResponse.set(response);
-          this.isAsking.set(false);
-        },
-        error: error => {
-          this.questionError.set(
-            typeof error.error?.detail === 'string'
-              ? error.error.detail
-              : 'Unable to retrieve policy information.'
-          );
-
-          this.isAsking.set(false);
-        }
-      });
+    this.http.post<PolicyQuestionResponse>(
+      'http://localhost:8000/ask-policy',
+      formData
+    ).subscribe({
+      next: response => {
+        this.questionResponse.set(response);
+        this.isAsking.set(false);
+      },
+      error: error => {
+        this.questionError.set(
+          this.getErrorMessage(
+            error,
+            'Unable to retrieve policy information.'
+          )
+        );
+        this.isAsking.set(false);
+      }
+    });
   }
 
   // =====================================================
@@ -343,18 +558,8 @@ export class App {
       return;
     }
 
-    if (
-      !file.name.toLowerCase().endsWith('.pdf') ||
-      (file.type && file.type !== 'application/pdf')
-    ) {
-      this.billMessage.set(
-        'Please select a valid hospital bill PDF.'
-      );
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      this.billMessage.set('PDF must not exceed 10 MB.');
+    if (!this.isValidPdf(file)) {
+      this.billMessage.set('Please select a valid PDF under 10 MB.');
       return;
     }
 
@@ -375,36 +580,28 @@ export class App {
     this.billData.set(null);
     this.billMessage.set('Analyzing hospital bill...');
 
-    this.http
-      .post<HospitalBillResponse>(
-        'http://localhost:8000/hospital-bill/analyze',
-        formData
-      )
-      .subscribe({
-        next: response => {
-          this.billData.set(response.analysis);
-
-          this.billMessage.set(
-            'Hospital bill processed. Review the detailed analysis below.'
-          );
-
-          this.isAnalyzingBill.set(false);
-        },
-        error: error => {
-          this.billMessage.set(
-            typeof error.error?.detail === 'string'
-              ? error.error.detail
-              : 'Unable to analyze the hospital bill.'
-          );
-
-          this.isAnalyzingBill.set(false);
-        }
-      });
+    this.http.post<HospitalBillResponse>(
+      'http://localhost:8000/hospital-bill/analyze',
+      formData
+    ).subscribe({
+      next: response => {
+        this.billData.set(response.analysis);
+        this.billMessage.set(
+          'Hospital bill processed. Review the analysis below.'
+        );
+        this.isAnalyzingBill.set(false);
+      },
+      error: error => {
+        this.billMessage.set(
+          this.getErrorMessage(
+            error,
+            'Unable to analyze hospital bill.'
+          )
+        );
+        this.isAnalyzingBill.set(false);
+      }
+    });
   }
-
-  // =====================================================
-  // DUPLICATE DETECTION HELPERS
-  // =====================================================
 
   private getExpenseKey(expense: HospitalExpense): string {
     return JSON.stringify([
@@ -423,25 +620,15 @@ export class App {
       return false;
     }
 
-    const expenseKey = this.getExpenseKey(expense);
+    const key = this.getExpenseKey(expense);
 
-    // The backend returns one entry for each additional
-    // matching charge. Compare values rather than references.
-    const duplicateKeyExists = bill.potential_duplicates.some(
-      duplicate => this.getExpenseKey(duplicate) === expenseKey
+    const duplicateExists = bill.potential_duplicates.some(
+      item => this.getExpenseKey(item) === key
     );
 
-    if (!duplicateKeyExists) {
-      return false;
-    }
-
-    // Require at least two matching expense rows.
-    // This highlights every row in the matching group.
-    const matchingCount = bill.expenses.filter(
-      item => this.getExpenseKey(item) === expenseKey
-    ).length;
-
-    return matchingCount > 1;
+    return duplicateExists && bill.expenses.filter(
+      item => this.getExpenseKey(item) === key
+    ).length > 1;
   }
 
   hasArithmeticMismatch(expense: HospitalExpense): boolean {
@@ -476,15 +663,9 @@ export class App {
   }
 
   getArithmeticMismatchCount(): number {
-    const bill = this.billData();
-
-    if (!bill) {
-      return 0;
-    }
-
-    return bill.expenses.filter(
+    return this.billData()?.expenses.filter(
       expense => this.hasArithmeticMismatch(expense)
-    ).length;
+    ).length ?? 0;
   }
 
   getMissingInformationCount(): number {
@@ -500,30 +681,256 @@ export class App {
     };
   }
 
-  displayValue(
-    value: string | number | null | undefined
-  ): string {
-    if (
-      value === null ||
-      value === undefined ||
-      value === ''
-    ) {
-      return 'Not provided';
+  // =====================================================
+  // CLAIM ANALYZER
+  // =====================================================
+
+  onClaimFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    this.selectedClaimFile.set(null);
+    this.claimData.set(null);
+    this.claimMessage.set('');
+
+    if (!file) {
+      return;
     }
 
-    return String(value);
+    if (!this.isValidPdf(file)) {
+      this.claimMessage.set('Please select a valid PDF under 10 MB.');
+      return;
+    }
+
+    this.selectedClaimFile.set(file);
   }
 
-  formatCurrency(amount: number | null): string {
-    if (amount === null) {
-      return 'Not available';
+  analyzeClaim(): void {
+    const file = this.selectedClaimFile();
+
+    if (!file || this.isAnalyzingClaim()) {
+      return;
     }
 
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(amount);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    this.isAnalyzingClaim.set(true);
+    this.claimData.set(null);
+    this.claimMessage.set('Analyzing insurance claim...');
+
+    this.http.post<ClaimAnalysisResponse>(
+      'http://localhost:8000/claim/analyze',
+      formData
+    ).subscribe({
+      next: response => {
+        this.claimData.set(response.analysis);
+        this.claimMessage.set(
+          'Claim document analyzed. Review the findings below.'
+        );
+        this.isAnalyzingClaim.set(false);
+      },
+      error: error => {
+        this.claimMessage.set(
+          this.getErrorMessage(
+            error,
+            'Unable to analyze claim document.'
+          )
+        );
+        this.isAnalyzingClaim.set(false);
+      }
+    });
+  }
+
+  hasClaimReconciliationIssue(): boolean {
+    const summary = this.claimData()?.financial_summary;
+
+    if (!summary) {
+      return false;
+    }
+
+    return (
+      (
+        summary.reconciliation_difference !== null &&
+        Math.abs(summary.reconciliation_difference) > 0.01
+      ) ||
+      (
+        summary.breakdown_difference !== null &&
+        Math.abs(summary.breakdown_difference) > 0.01
+      )
+    );
+  }
+
+  getClaimStatusLabel(): string {
+    const status = this.claimData()?.normalized_claim_status;
+
+    switch (status) {
+      case 'approved':
+        return 'Approved';
+      case 'partially_approved':
+        return 'Partially Approved';
+      case 'rejected':
+        return 'Rejected';
+      case 'pending':
+        return 'Pending';
+      default:
+        return 'Unknown';
+    }
+  }
+
+  // =====================================================
+  // COMBINED CLAIM REVIEW
+  // =====================================================
+
+  onCombinedFileSelected(
+    event: Event,
+    type: 'policy' | 'bill' | 'claim'
+  ): void {
+
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+
+    this.combinedData.set(null);
+    this.combinedDocuments.set(null);
+    this.combinedMessage.set('');
+
+    let selected: File | null = file;
+
+    if (file && !this.isValidPdf(file)) {
+      selected = null;
+      input.value = '';
+
+      this.combinedMessage.set(
+        'Please select a valid PDF file under 10 MB.'
+      );
+    }
+
+    switch (type) {
+      case 'policy':
+        this.combinedPolicyFile.set(selected);
+        break;
+
+      case 'bill':
+        this.combinedBillFile.set(selected);
+        break;
+
+      case 'claim':
+        this.combinedClaimFile.set(selected);
+        break;
+    }
+  }
+
+  canAnalyzeCombined(): boolean {
+    return (
+      this.combinedPolicyFile() !== null &&
+      this.combinedBillFile() !== null &&
+      this.combinedClaimFile() !== null &&
+      !this.isAnalyzingCombined()
+    );
+  }
+
+  analyzeCombinedClaim(): void {
+    const policy = this.combinedPolicyFile();
+    const bill = this.combinedBillFile();
+    const claim = this.combinedClaimFile();
+
+    if (
+      !policy ||
+      !bill ||
+      !claim ||
+      this.isAnalyzingCombined()
+    ) {
+      return;
+    }
+
+    const formData = new FormData();
+
+    formData.append('policy_file', policy);
+    formData.append('hospital_bill_file', bill);
+    formData.append('claim_file', claim);
+
+    this.isAnalyzingCombined.set(true);
+    this.combinedData.set(null);
+    this.combinedDocuments.set(null);
+    this.combinedMessage.set('Reviewing all three documents...');
+
+    this.http.post<CombinedClaimResponse>(
+      'http://localhost:8000/combined-claim/analyze',
+      formData
+    ).subscribe({
+      next: response => {
+        this.combinedData.set(response.combined_review);
+        this.combinedDocuments.set(response.documents);
+
+        this.combinedMessage.set(
+          'Combined review completed. Verify the findings against the original documents.'
+        );
+
+        this.isAnalyzingCombined.set(false);
+      },
+      error: error => {
+        this.combinedMessage.set(
+          this.getErrorMessage(
+            error,
+            'Unable to complete the combined claim review.'
+          )
+        );
+
+        this.isAnalyzingCombined.set(false);
+      }
+    });
+  }
+
+  getCombinedStatusLabel(status: string): string {
+    switch (status) {
+      case 'matched':
+        return 'Matched';
+
+      case 'review':
+        return 'Review Required';
+
+      case 'not_verified':
+        return 'Not Verified';
+
+      default:
+        return 'Unknown';
+    }
+  }
+
+  getCombinedDocumentLabel(document: string): string {
+    switch (document) {
+      case 'policy':
+        return 'Insurance Policy';
+
+      case 'hospital_bill':
+        return 'Hospital Bill';
+
+      case 'claim_letter':
+        return 'Claim Letter';
+
+      default:
+        return document;
+    }
+  }
+
+  getCombinedClaimStatus(): string {
+    const status = this.combinedData()?.summary.claim_status;
+
+    switch (status) {
+      case 'partially_approved':
+        return 'Partially Approved';
+
+      case 'approved':
+        return 'Approved';
+
+      case 'rejected':
+        return 'Rejected';
+
+      case 'pending':
+        return 'Pending';
+
+      default:
+        return 'Unknown';
+    }
   }
 }

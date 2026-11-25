@@ -45,7 +45,8 @@
 
 .upload-card,
 .qa-section,
-.hospital-details-card {
+.hospital-details-card,
+.claim-information-card {
   background: white;
   padding: 35px;
   border-radius: 14px;
@@ -100,7 +101,9 @@ button {
 .results-section,
 .conditions-section,
 .qa-section,
-.bill-results {
+.bill-results,
+.claim-results,
+.combined-results {
   margin-top: 40px;
 
   h2 {
@@ -128,7 +131,6 @@ button {
   padding: 25px;
   border-radius: 12px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.03);
 
   h3 {
     font-size: 15px;
@@ -146,7 +148,8 @@ button {
 
 .page-reference {
   display: inline-block;
-  margin-top: 12px;
+  margin-top: 8px;
+  margin-right: 8px;
   font-size: 12px;
   color: #1565c0;
   background: #eff6ff;
@@ -155,13 +158,15 @@ button {
 }
 
 .condition-list,
-.source-list {
+.source-list,
+.combined-check-list {
   display: grid;
   gap: 15px;
 }
 
 .condition-card,
-.source-card {
+.source-card,
+.combined-check-card {
   background: white;
   padding: 20px 25px;
   border-radius: 10px;
@@ -194,6 +199,10 @@ button {
   border-left: 5px solid #eab308;
 }
 
+.document-card {
+  border-left: 5px solid #2563eb;
+}
+
 .empty-state {
   text-align: center;
   background: #f8fafc;
@@ -202,10 +211,8 @@ button {
   color: #64748b;
 }
 
-.qa-section {
-  h2 {
-    color: #1565c0;
-  }
+.qa-section h2 {
+  color: #1565c0;
 }
 
 .question-label {
@@ -275,11 +282,14 @@ textarea {
   line-height: 1.5;
 }
 
-.hospital-upload {
+.hospital-upload,
+.claim-upload,
+.combined-upload {
   margin-top: 45px;
 }
 
-.hospital-details-card {
+.hospital-details-card,
+.claim-information-card {
   margin-bottom: 30px;
 
   h3 {
@@ -456,6 +466,270 @@ textarea {
   line-height: 1.6;
 }
 
+/* CLAIM DASHBOARD */
+
+.claim-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.claim-header h3 {
+  margin: 0;
+}
+
+.claim-status {
+  display: inline-block;
+  padding: 9px 15px;
+  border-radius: 20px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.claim-approved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.claim-partial {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.claim-rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.reconciliation-banner {
+  padding: 20px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 10px;
+  color: #065f46;
+  margin-bottom: 30px;
+
+  p {
+    margin-bottom: 0;
+    line-height: 1.6;
+  }
+}
+
+.reconciliation-warning {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
+}
+
+.claim-table {
+  min-width: 600px;
+}
+
+.clarification-list {
+  background: white;
+  padding: 25px 25px 25px 45px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+
+  li {
+    margin-bottom: 15px;
+    line-height: 1.6;
+    padding-left: 5px;
+  }
+
+  li:last-child {
+    margin-bottom: 0;
+  }
+}
+
+/* =====================================================
+   COMBINED CLAIM REVIEW DASHBOARD
+   ===================================================== */
+
+.combined-upload {
+  border-top: 5px solid #1565c0;
+}
+
+.combined-upload-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 30px 0;
+  text-align: left;
+}
+
+.combined-file-card {
+  background: #f8fafc;
+  padding: 20px;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  min-width: 0;
+
+  label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 15px;
+    color: #1e3a8a;
+  }
+
+  input {
+    width: 100%;
+    margin: 10px 0;
+  }
+}
+
+.selected-file {
+  display: block;
+  font-size: 12px;
+  color: #64748b;
+  overflow-wrap: anywhere;
+  margin-top: 10px;
+}
+
+.combined-document-summary {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 25px;
+  margin-bottom: 25px;
+
+  h3 {
+    margin-top: 0;
+    color: #1565c0;
+  }
+
+  p {
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+  }
+}
+
+.identity-warning,
+.identity-success {
+  padding: 22px;
+  border-radius: 12px;
+  margin-bottom: 30px;
+  line-height: 1.6;
+
+  p {
+    margin-bottom: 0;
+  }
+}
+
+.identity-warning {
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  color: #9a3412;
+}
+
+.identity-success {
+  background: #ecfdf5;
+  border: 1px solid #86efac;
+  color: #166534;
+}
+
+.claim-summary-note {
+  color: #475569;
+  margin-bottom: 30px;
+}
+
+.combined-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 35px;
+}
+
+.combined-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 25px;
+  border-radius: 12px;
+  text-align: center;
+
+  strong {
+    font-size: 32px;
+  }
+
+  span {
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+.matched-stat {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.review-stat {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.unverified-stat {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.combined-check-card {
+  border-left: 5px solid #94a3b8;
+}
+
+.combined-check-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 12px;
+
+  h4 {
+    margin: 0;
+    font-size: 17px;
+  }
+}
+
+.combined-status {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.combined-matched {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.combined-review {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.combined-unverified {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.combined-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+@media (max-width: 900px) {
+  .combined-upload-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   .policy-grid,
   .bill-summary-grid {
@@ -474,13 +748,15 @@ textarea {
 
   .upload-card,
   .qa-section,
-  .hospital-details-card {
+  .hospital-details-card,
+  .claim-information-card {
     padding: 22px;
   }
 
   .policy-grid,
   .bill-summary-grid,
-  .details-grid {
+  .details-grid,
+  .combined-stats-grid {
     grid-template-columns: 1fr;
   }
 
@@ -488,7 +764,9 @@ textarea {
     font-size: 30px;
   }
 
-  .question-footer {
+  .question-footer,
+  .claim-header,
+  .combined-check-header {
     flex-direction: column;
     align-items: stretch;
   }
