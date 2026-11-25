@@ -43,6 +43,50 @@ interface PolicyQuestionResponse {
   sources: PolicySource[];
 }
 
+interface HospitalDetails {
+  hospital_name: string | null;
+  bill_number: string | null;
+  admission_date: string | null;
+  discharge_date: string | null;
+}
+
+interface HospitalExpense {
+  description: string;
+  category: string;
+  amount: number;
+  page: number;
+  service_date: string | null;
+  quantity: number | null;
+  unit_rate: number | null;
+  calculated_amount: number | null;
+  amount_difference: number | null;
+  warnings: string[];
+}
+
+interface MissingInformation {
+  description: string;
+  page: number;
+  warnings: string[];
+}
+
+interface HospitalBillAnalysis {
+  hospital_details?: HospitalDetails;
+  expenses: HospitalExpense[];
+  calculated_total: number;
+  stated_total: number | null;
+  stated_total_page: number | null;
+  difference: number | null;
+  potential_duplicates: HospitalExpense[];
+  missing_information?: MissingInformation[];
+  message: string;
+}
+
+interface HospitalBillResponse {
+  filename: string;
+  total_pages: number;
+  analysis: HospitalBillAnalysis;
+}
+
 @Component({
   selector: 'app-root',
   imports: [],
@@ -51,23 +95,31 @@ interface PolicyQuestionResponse {
 })
 export class App {
 
+  readonly Math = Math;
+
   private readonly http = inject(HttpClient);
 
   backendStatus = signal('Checking backend...');
 
+  // Insurance policy
   selectedFile = signal<File | null>(null);
-
   isUploading = signal(false);
   uploadMessage = signal('');
 
   policyData = signal<PolicyInformation | null>(null);
-
   additionalConditions = signal<AdditionalConditions | null>(null);
 
+  // Policy Q&A
   question = signal('');
   isAsking = signal(false);
   questionResponse = signal<PolicyQuestionResponse | null>(null);
   questionError = signal('');
+
+  // Hospital bill
+  selectedBillFile = signal<File | null>(null);
+  isAnalyzingBill = signal(false);
+  billMessage = signal('');
+  billData = signal<HospitalBillAnalysis | null>(null);
 
   policyFields = computed(() => {
     const policy = this.policyData();
@@ -104,6 +156,10 @@ export class App {
       });
   }
 
+  // =====================================================
+  // INSURANCE POLICY ANALYZER
+  // =====================================================
+
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -123,7 +179,7 @@ export class App {
 
     if (
       !file.name.toLowerCase().endsWith('.pdf') ||
-      file.type !== 'application/pdf'
+      (file.type && file.type !== 'application/pdf')
     ) {
       this.uploadMessage.set('Please select a valid PDF file.');
       return;
@@ -140,7 +196,7 @@ export class App {
   analyzePolicy(): void {
     const file = this.selectedFile();
 
-    if (!file || this.isUploading()) {
+    if (!file || this.isUploading() || this.isAsking()) {
       return;
     }
 
@@ -216,6 +272,10 @@ export class App {
     return fallback?.value ? [fallback] : [];
   }
 
+  // =====================================================
+  // POLICY Q&A
+  // =====================================================
+
   onQuestionChanged(event: Event): void {
     const input = event.target as HTMLTextAreaElement;
     this.question.set(input.value);
@@ -265,5 +325,205 @@ export class App {
           this.isAsking.set(false);
         }
       });
+  }
+
+  // =====================================================
+  // HOSPITAL BILL ANALYZER
+  // =====================================================
+
+  onBillFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    this.selectedBillFile.set(null);
+    this.billData.set(null);
+    this.billMessage.set('');
+
+    if (!file) {
+      return;
+    }
+
+    if (
+      !file.name.toLowerCase().endsWith('.pdf') ||
+      (file.type && file.type !== 'application/pdf')
+    ) {
+      this.billMessage.set(
+        'Please select a valid hospital bill PDF.'
+      );
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      this.billMessage.set('PDF must not exceed 10 MB.');
+      return;
+    }
+
+    this.selectedBillFile.set(file);
+  }
+
+  analyzeHospitalBill(): void {
+    const file = this.selectedBillFile();
+
+    if (!file || this.isAnalyzingBill()) {
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    this.isAnalyzingBill.set(true);
+    this.billData.set(null);
+    this.billMessage.set('Analyzing hospital bill...');
+
+    this.http
+      .post<HospitalBillResponse>(
+        'http://localhost:8000/hospital-bill/analyze',
+        formData
+      )
+      .subscribe({
+        next: response => {
+          this.billData.set(response.analysis);
+
+          this.billMessage.set(
+            'Hospital bill processed. Review the detailed analysis below.'
+          );
+
+          this.isAnalyzingBill.set(false);
+        },
+        error: error => {
+          this.billMessage.set(
+            typeof error.error?.detail === 'string'
+              ? error.error.detail
+              : 'Unable to analyze the hospital bill.'
+          );
+
+          this.isAnalyzingBill.set(false);
+        }
+      });
+  }
+
+  // =====================================================
+  // DUPLICATE DETECTION HELPERS
+  // =====================================================
+
+  private getExpenseKey(expense: HospitalExpense): string {
+    return JSON.stringify([
+      expense.description.trim().toLowerCase(),
+      expense.service_date ?? null,
+      expense.quantity ?? null,
+      expense.unit_rate ?? null,
+      expense.amount
+    ]);
+  }
+
+  isPotentialDuplicate(expense: HospitalExpense): boolean {
+    const bill = this.billData();
+
+    if (!bill) {
+      return false;
+    }
+
+    const expenseKey = this.getExpenseKey(expense);
+
+    // The backend returns one entry for each additional
+    // matching charge. Compare values rather than references.
+    const duplicateKeyExists = bill.potential_duplicates.some(
+      duplicate => this.getExpenseKey(duplicate) === expenseKey
+    );
+
+    if (!duplicateKeyExists) {
+      return false;
+    }
+
+    // Require at least two matching expense rows.
+    // This highlights every row in the matching group.
+    const matchingCount = bill.expenses.filter(
+      item => this.getExpenseKey(item) === expenseKey
+    ).length;
+
+    return matchingCount > 1;
+  }
+
+  hasArithmeticMismatch(expense: HospitalExpense): boolean {
+    return (
+      expense.amount_difference !== null &&
+      Math.abs(expense.amount_difference) > 0.01
+    );
+  }
+
+  needsReview(expense: HospitalExpense): boolean {
+    return (
+      this.isPotentialDuplicate(expense) ||
+      this.hasArithmeticMismatch(expense) ||
+      expense.warnings.length > 0
+    );
+  }
+
+  getExpenseStatus(expense: HospitalExpense): string {
+    if (this.hasArithmeticMismatch(expense)) {
+      return 'Amount mismatch';
+    }
+
+    if (this.isPotentialDuplicate(expense)) {
+      return 'Possible duplicate';
+    }
+
+    if (expense.warnings.length > 0) {
+      return 'Missing details';
+    }
+
+    return 'No issue detected';
+  }
+
+  getArithmeticMismatchCount(): number {
+    const bill = this.billData();
+
+    if (!bill) {
+      return 0;
+    }
+
+    return bill.expenses.filter(
+      expense => this.hasArithmeticMismatch(expense)
+    ).length;
+  }
+
+  getMissingInformationCount(): number {
+    return this.billData()?.missing_information?.length ?? 0;
+  }
+
+  getHospitalDetails(): HospitalDetails {
+    return this.billData()?.hospital_details ?? {
+      hospital_name: null,
+      bill_number: null,
+      admission_date: null,
+      discharge_date: null
+    };
+  }
+
+  displayValue(
+    value: string | number | null | undefined
+  ): string {
+    if (
+      value === null ||
+      value === undefined ||
+      value === ''
+    ) {
+      return 'Not provided';
+    }
+
+    return String(value);
+  }
+
+  formatCurrency(amount: number | null): string {
+    if (amount === null) {
+      return 'Not available';
+    }
+
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount);
   }
 }

@@ -5,10 +5,15 @@
 
     <p>Your AI-powered health insurance assistant</p>
 
-    <div class="backend-status">
+    <div
+      class="backend-status"
+      [class.backend-error]="backendStatus() !== 'healthy'"
+    >
       Backend Status: {{ backendStatus() }}
     </div>
   </header>
+
+  <!-- INSURANCE POLICY ANALYZER -->
 
   <section class="upload-card">
 
@@ -35,9 +40,7 @@
     </button>
 
     @if (uploadMessage()) {
-      <p class="message">
-        {{ uploadMessage() }}
-      </p>
+      <p class="message">{{ uploadMessage() }}</p>
     }
 
   </section>
@@ -78,6 +81,8 @@
       </div>
 
     </section>
+
+    <!-- WAITING PERIODS -->
 
     <section class="conditions-section">
 
@@ -120,6 +125,8 @@
 
     </section>
 
+    <!-- EXCLUSIONS -->
+
     <section class="conditions-section">
 
       <h2>⚠️ Policy Exclusions</h2>
@@ -161,6 +168,8 @@
 
     </section>
 
+    <!-- POLICY Q&A -->
+
     <section class="qa-section">
 
       <h2>🤖 Ask About Your Insurance Policy</h2>
@@ -200,9 +209,7 @@
       </div>
 
       @if (questionError()) {
-        <p class="error-message">
-          {{ questionError() }}
-        </p>
+        <p class="error-message">{{ questionError() }}</p>
       }
 
       @if (questionResponse(); as response) {
@@ -211,9 +218,7 @@
 
           <h3>Relevant Policy Information</h3>
 
-          <p class="qa-answer">
-            {{ response.answer }}
-          </p>
+          <p class="qa-answer">{{ response.answer }}</p>
 
           @if (response.sources.length > 0) {
 
@@ -250,6 +255,391 @@
       <p class="qa-disclaimer">
         This feature retrieves document passages.
         It does not provide medical advice or confirm claim eligibility.
+      </p>
+
+    </section>
+
+  }
+
+  <!-- HOSPITAL BILL ANALYZER -->
+
+  <section class="upload-card hospital-upload">
+
+    <h2>🏥 Hospital Bill Analyzer</h2>
+
+    <p>
+      Upload a hospital bill to review expenses,
+      verify totals, and identify charges requiring clarification.
+    </p>
+
+    <input
+      type="file"
+      accept=".pdf,application/pdf"
+      (change)="onBillFileSelected($event)"
+      [disabled]="isAnalyzingBill()"
+    />
+
+    <button
+      type="button"
+      (click)="analyzeHospitalBill()"
+      [disabled]="!selectedBillFile() || isAnalyzingBill()"
+    >
+      {{ isAnalyzingBill() ? 'Analyzing Bill...' : 'Analyze Hospital Bill' }}
+    </button>
+
+    @if (billMessage()) {
+      <p class="message">{{ billMessage() }}</p>
+    }
+
+  </section>
+
+  @if (billData(); as bill) {
+
+    <section class="bill-results">
+
+      <h2>Hospital Bill Analysis</h2>
+
+      <p class="disclaimer">
+        Automatically extracted information.
+        Verify all findings against the original bill.
+      </p>
+
+      <!-- HOSPITAL INFORMATION -->
+
+      <div class="hospital-details-card">
+
+        <h3>🏥 Hospital Information</h3>
+
+        <div class="details-grid">
+
+          <div>
+            <span class="detail-label">Hospital Name</span>
+            <strong>
+              {{ displayValue(getHospitalDetails().hospital_name) }}
+            </strong>
+          </div>
+
+          <div>
+            <span class="detail-label">Bill Number</span>
+            <strong>
+              {{ displayValue(getHospitalDetails().bill_number) }}
+            </strong>
+          </div>
+
+          <div>
+            <span class="detail-label">Admission Date</span>
+            <strong>
+              {{ displayValue(getHospitalDetails().admission_date) }}
+            </strong>
+          </div>
+
+          <div>
+            <span class="detail-label">Discharge Date</span>
+            <strong>
+              {{ displayValue(getHospitalDetails().discharge_date) }}
+            </strong>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- BILL SUMMARY -->
+
+      <h3 class="section-heading">💰 Bill Summary</h3>
+
+      <div class="bill-summary-grid">
+
+        <article class="summary-card">
+          <h3>Calculated Total</h3>
+          <p>{{ formatCurrency(bill.calculated_total) }}</p>
+        </article>
+
+        <article class="summary-card">
+          <h3>Hospital Stated Total</h3>
+          <p>{{ formatCurrency(bill.stated_total) }}</p>
+        </article>
+
+        <article
+          class="summary-card"
+          [class.alert-summary]="bill.difference !== null && Math.abs(bill.difference) > 0.01"
+        >
+          <h3>Difference</h3>
+          <p>{{ formatCurrency(bill.difference) }}</p>
+        </article>
+
+        <article class="summary-card">
+          <h3>Potential Duplicates</h3>
+          <p>{{ bill.potential_duplicates.length }}</p>
+        </article>
+
+      </div>
+
+      <!-- EXPENSE BREAKDOWN -->
+
+      <h3 class="section-heading">📋 Detailed Expense Breakdown</h3>
+
+      <p class="section-description">
+        Dates, quantities, and rates are shown when available
+        in the original bill.
+      </p>
+
+      <div class="table-wrapper">
+
+        <table class="expense-table">
+
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th>Qty</th>
+              <th>Unit Rate</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (expense of bill.expenses; track $index) {
+
+              <tr [class.review-row]="needsReview(expense)">
+
+                <td>
+                  {{ displayValue(expense.service_date) }}
+                </td>
+
+                <td>
+                  {{ expense.description }}
+                </td>
+
+                <td>
+                  {{ expense.category }}
+                </td>
+
+                <td>
+                  {{ displayValue(expense.quantity) }}
+                </td>
+
+                <td>
+                  {{ formatCurrency(expense.unit_rate) }}
+                </td>
+
+                <td class="amount-cell">
+                  {{ formatCurrency(expense.amount) }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-review]="needsReview(expense)"
+                    [class.status-ok]="!needsReview(expense)"
+                  >
+                    {{ getExpenseStatus(expense) }}
+                  </span>
+                </td>
+
+                <td>
+                  Page {{ expense.page }}
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <p class="table-note">
+        "No issue detected" means the current automated checks found
+        no issue. It does not verify that the charge is correct.
+      </p>
+
+      <!-- BILLING ALERTS -->
+
+      <h3 class="section-heading">⚠️ Billing Review Alerts</h3>
+
+      <div class="alerts-summary">
+
+        <div class="alert-count">
+          <strong>{{ bill.potential_duplicates.length }}</strong>
+          <span>Possible duplicates</span>
+        </div>
+
+        <div class="alert-count">
+          <strong>{{ getArithmeticMismatchCount() }}</strong>
+          <span>Amount mismatches</span>
+        </div>
+
+        <div class="alert-count">
+          <strong>{{ getMissingInformationCount() }}</strong>
+          <span>Entries missing details</span>
+        </div>
+
+      </div>
+
+      <!-- DUPLICATE CHARGES -->
+
+      <h3>Potential Duplicate Charges</h3>
+
+      @if (bill.potential_duplicates.length > 0) {
+
+        <div class="condition-list">
+
+          @for (expense of bill.potential_duplicates; track $index) {
+
+            <article class="condition-card duplicate-card">
+
+              <p>
+                <strong>{{ expense.description }}</strong>
+                : {{ formatCurrency(expense.amount) }}
+              </p>
+
+              <p>
+                Service Date:
+                {{ displayValue(expense.service_date) }}
+              </p>
+
+              <p>
+                Quantity:
+                {{ displayValue(expense.quantity) }}
+              </p>
+
+              <p>
+                Unit Rate:
+                {{ formatCurrency(expense.unit_rate) }}
+              </p>
+
+              <p class="alert-explanation">
+                A matching charge was found with the same available
+                service details. Confirm whether separate services
+                were provided.
+              </p>
+
+              <span class="page-reference">
+                Source: Page {{ expense.page }}
+              </span>
+
+            </article>
+
+          }
+
+        </div>
+
+      } @else {
+
+        <p class="empty-state">
+          No duplicate candidates detected by the current rules.
+        </p>
+
+      }
+
+      <!-- ARITHMETIC ERRORS -->
+
+      <h3>Amount Verification</h3>
+
+      @if (getArithmeticMismatchCount() > 0) {
+
+        <div class="condition-list">
+
+          @for (expense of bill.expenses; track $index) {
+
+            @if (hasArithmeticMismatch(expense)) {
+
+              <article class="condition-card mismatch-card">
+
+                <p>
+                  <strong>{{ expense.description }}</strong>
+                </p>
+
+                <p>
+                  Charged Amount:
+                  {{ formatCurrency(expense.amount) }}
+                </p>
+
+                <p>
+                  Calculated Amount:
+                  {{ formatCurrency(expense.calculated_amount) }}
+                </p>
+
+                <p>
+                  Difference:
+                  {{ formatCurrency(expense.amount_difference) }}
+                </p>
+
+                <span class="page-reference">
+                  Source: Page {{ expense.page }}
+                </span>
+
+              </article>
+
+            }
+
+          }
+
+        </div>
+
+      } @else {
+
+        <p class="empty-state">
+          No quantity × rate mismatches detected in entries
+          containing both values.
+        </p>
+
+      }
+
+      <!-- MISSING INFORMATION -->
+
+      <h3>Missing Information</h3>
+
+      @if (getMissingInformationCount() > 0) {
+
+        <div class="condition-list">
+
+          @for (
+            item of bill.missing_information ?? [];
+            track $index
+          ) {
+
+            <article class="condition-card missing-card">
+
+              <strong>{{ item.description }}</strong>
+
+              <ul>
+                @for (warning of item.warnings; track $index) {
+                  <li>{{ warning }}</li>
+                }
+              </ul>
+
+              <span class="page-reference">
+                Source: Page {{ item.page }}
+              </span>
+
+            </article>
+
+          }
+
+        </div>
+
+      } @else {
+
+        <p class="empty-state">
+          No missing service dates, quantities, or unit rates
+          detected in the extracted expense entries.
+        </p>
+
+      }
+
+      <p class="bill-warning">
+        <strong>Important:</strong>
+        These results are automated checks, not proof of incorrect
+        billing. Duplicate entries, unexplained charges, and
+        discrepancies should be verified with the hospital.
       </p>
 
     </section>
