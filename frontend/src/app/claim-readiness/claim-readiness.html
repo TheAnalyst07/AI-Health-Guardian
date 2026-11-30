@@ -1,0 +1,322 @@
+<section class="readiness-container">
+
+  <div class="readiness-header">
+
+    <h2>📋 Claim Readiness Checker</h2>
+
+    <p>
+      Check your document preparation status before
+      submitting or reviewing an insurance claim.
+    </p>
+
+  </div>
+
+  <!-- CLAIM TYPE -->
+
+  <div class="claim-type-section">
+
+    <label for="claim-type">
+      Select Claim Type
+    </label>
+
+    <select
+      id="claim-type"
+      [value]="claimType()"
+      (change)="onClaimTypeChanged($event)"
+      [disabled]="isLoading() || isAnalyzing()"
+    >
+
+      @for (type of claimTypes; track type.value) {
+
+        <option [value]="type.value">
+          {{ type.label }}
+        </option>
+
+      }
+
+    </select>
+
+  </div>
+
+  @if (isLoading()) {
+
+    <p class="loading-message">
+      Loading document checklist...
+    </p>
+
+  }
+
+  @if (errorMessage()) {
+
+    <p class="error-message" role="alert">
+      {{ errorMessage() }}
+    </p>
+
+  }
+
+  <!-- DOCUMENT CHECKLIST -->
+
+  @if (!isLoading() && documentRows().length > 0) {
+
+    <div class="checklist-section">
+
+      <h3>Required Document Checklist</h3>
+
+      <p class="section-note">
+        This is an illustrative checklist.
+        Actual requirements depend on your insurer and claim type.
+      </p>
+
+      <div class="document-list">
+
+        @for (document of documentRows(); track document.document_type) {
+
+          <article class="document-card">
+
+            <div class="document-information">
+
+              <h4>{{ document.document_name }}</h4>
+
+              <p>{{ document.description }}</p>
+
+              <span class="document-category">
+                {{ document.category }}
+              </span>
+
+            </div>
+
+            <div class="document-status">
+
+              <label [for]="'status-' + document.document_type">
+                Document Status
+              </label>
+
+              <select
+                [id]="'status-' + document.document_type"
+                [value]="document.status"
+                (change)="onDocumentStatusChanged($event, document.document_type)"
+                [disabled]="isAnalyzing()"
+              >
+
+                <option value="not_verified">
+                  Not Verified
+                </option>
+
+                <option value="uploaded">
+                  Uploaded
+                </option>
+
+                <option value="missing">
+                  Missing
+                </option>
+
+              </select>
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+      <button
+        type="button"
+        class="analyze-button"
+        (click)="analyzeReadiness()"
+        [disabled]="isAnalyzing()"
+      >
+
+        {{
+          isAnalyzing()
+            ? 'Checking Readiness...'
+            : 'Check Claim Readiness'
+        }}
+
+      </button>
+
+    </div>
+
+  }
+
+  <!-- ANALYSIS RESULTS -->
+
+  @if (result(); as analysis) {
+
+    <div class="readiness-results">
+
+      <h3>Claim Readiness Summary</h3>
+
+      <div class="readiness-status-banner">
+
+        <strong>
+          {{ getReadinessLabel(analysis.readiness_status) }}
+        </strong>
+
+        <p>{{ analysis.readiness_message }}</p>
+
+      </div>
+
+      <!-- COMPLETION -->
+
+      <div class="completion-card">
+
+        <span>Reported Checklist Completion</span>
+
+        <strong>
+          {{ analysis.summary.completion_percentage }}%
+        </strong>
+
+        <div
+          class="progress-track"
+          role="progressbar"
+          [attr.aria-valuenow]="analysis.summary.completion_percentage"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-label="Reported checklist completion"
+        >
+
+          <div
+            class="progress-fill"
+            [style.width.%]="analysis.summary.completion_percentage"
+          ></div>
+
+        </div>
+
+      </div>
+
+      <!-- SUMMARY CARDS -->
+
+      <div class="summary-grid">
+
+        <article class="summary-card">
+
+          <h4>Total Documents</h4>
+
+          <strong>
+            {{ analysis.summary.total_required }}
+          </strong>
+
+        </article>
+
+        <article class="summary-card uploaded-card">
+
+          <h4>Reported Uploaded</h4>
+
+          <strong>
+            {{ analysis.summary.uploaded_count }}
+          </strong>
+
+        </article>
+
+        <article class="summary-card missing-card">
+
+          <h4>Missing</h4>
+
+          <strong>
+            {{ analysis.summary.missing_count }}
+          </strong>
+
+        </article>
+
+        <article class="summary-card unverified-card">
+
+          <h4>Not Verified</h4>
+
+          <strong>
+            {{ analysis.summary.not_verified_count }}
+          </strong>
+
+        </article>
+
+      </div>
+
+      <!-- MISSING DOCUMENTS -->
+
+      <h3>❌ Missing Documents</h3>
+
+      @if (analysis.missing_documents.length > 0) {
+
+        <div class="result-list">
+
+          @for (
+            document of analysis.missing_documents;
+            track document.document_type
+          ) {
+
+            <article class="result-card missing-result">
+
+              <strong>{{ document.document_name }}</strong>
+
+              <p>{{ document.message }}</p>
+
+            </article>
+
+          }
+
+        </div>
+
+      } @else {
+
+        <p class="empty-state">
+          No documents were reported missing.
+        </p>
+
+      }
+
+      <!-- NOT VERIFIED -->
+
+      <h3>❔ Documents Not Verified</h3>
+
+      @if (analysis.not_verified_documents.length > 0) {
+
+        <div class="result-list">
+
+          @for (
+            document of analysis.not_verified_documents;
+            track document.document_type
+          ) {
+
+            <article class="result-card unverified-result">
+
+              <strong>{{ document.document_name }}</strong>
+
+              <p>{{ document.message }}</p>
+
+            </article>
+
+          }
+
+        </div>
+
+      } @else {
+
+        <p class="empty-state">
+          All checklist document statuses have been reported.
+        </p>
+
+      }
+
+      <!-- NEXT STEPS -->
+
+      <h3>💡 Recommended Next Steps</h3>
+
+      <ol class="next-steps">
+
+        @for (step of analysis.next_steps; track $index) {
+
+          <li>{{ step }}</li>
+
+        }
+
+      </ol>
+
+      <p class="readiness-disclaimer">
+        {{ analysis.disclaimer }}
+      </p>
+
+    </div>
+
+  }
+
+</section>

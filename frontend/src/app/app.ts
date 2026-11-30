@@ -1,5 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { ClaimReadiness } from './claim-readiness/claim-readiness';
+
 
 // =====================================================
 // SHARED TYPES
@@ -219,7 +221,7 @@ interface CombinedClaimResponse {
 
 @Component({
   selector: 'app-root',
-  imports: [],
+  imports: [ClaimReadiness],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
