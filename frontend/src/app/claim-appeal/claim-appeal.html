@@ -1,0 +1,648 @@
+<section class="appeal-container">
+
+  <header class="appeal-header">
+    <h2>📝 Claim Appeal Assistant</h2>
+
+    <p>
+      Prepare an evidence-based request for reconsideration
+      or clarification of an insurance claim decision.
+    </p>
+  </header>
+
+  <form
+    #appealForm="ngForm"
+    (ngSubmit)="generateAppeal()"
+    (input)="clearPreviousResult()"
+    (change)="clearPreviousResult()"
+  >
+
+    <!-- CLAIM INFORMATION -->
+
+    <div class="form-section">
+      <h3>📄 Claim Information</h3>
+
+      <div class="form-grid">
+
+        <div class="form-field">
+          <label for="claim-number">Claim Number *</label>
+
+          <input
+            id="claim-number"
+            name="claimNumber"
+            type="text"
+            required
+            maxlength="100"
+            [(ngModel)]="claimNumber"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="policy-number">Policy Number *</label>
+
+          <input
+            id="policy-number"
+            name="policyNumber"
+            type="text"
+            required
+            maxlength="100"
+            [(ngModel)]="policyNumber"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="insurance-company">Insurance Company *</label>
+
+          <input
+            id="insurance-company"
+            name="insuranceCompany"
+            type="text"
+            required
+            maxlength="200"
+            [(ngModel)]="insuranceCompany"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="claim-status">Claim Status *</label>
+
+          <select
+            id="claim-status"
+            name="claimStatus"
+            [(ngModel)]="claimStatus"
+          >
+            @for (status of claimStatuses; track status.value) {
+              <option [value]="status.value">
+                {{ status.label }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="decision-date">Insurer Decision Date</label>
+
+          <input
+            id="decision-date"
+            name="decisionDate"
+            type="date"
+            [(ngModel)]="decisionDate"
+          />
+        </div>
+
+      </div>
+    </div>
+
+    <!-- FINANCIAL DETAILS -->
+
+    <div class="form-section">
+      <h3>💰 Financial Details</h3>
+
+      <div class="form-grid">
+
+        <div class="form-field">
+          <label for="claim-amount">Claimed Amount</label>
+
+          <input
+            id="claim-amount"
+            name="claimAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            [(ngModel)]="claimAmount"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="approved-amount">Approved Amount</label>
+
+          <input
+            id="approved-amount"
+            name="approvedAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            [(ngModel)]="approvedAmount"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="deducted-amount">Deducted Amount</label>
+
+          <input
+            id="deducted-amount"
+            name="deductedAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            [(ngModel)]="deductedAmount"
+          />
+        </div>
+
+      </div>
+
+      <p class="section-note">
+        Enter amounts exactly as stated in the insurer's decision letter.
+      </p>
+    </div>
+
+    <!-- POLICYHOLDER -->
+
+    <div class="form-section">
+      <h3>👤 Policyholder Information</h3>
+
+      <div class="form-grid">
+
+        <div class="form-field">
+          <label for="policyholder-name">Policyholder Name *</label>
+
+          <input
+            id="policyholder-name"
+            name="policyholderName"
+            type="text"
+            required
+            maxlength="200"
+            [(ngModel)]="policyholderName"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="patient-name">Patient Name</label>
+
+          <input
+            id="patient-name"
+            name="patientName"
+            type="text"
+            maxlength="200"
+            [(ngModel)]="patientName"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="appeal-email">Email</label>
+
+          <input
+            id="appeal-email"
+            name="email"
+            type="email"
+            maxlength="254"
+            [(ngModel)]="email"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="appeal-phone">Phone</label>
+
+          <input
+            id="appeal-phone"
+            name="phone"
+            type="tel"
+            maxlength="30"
+            [(ngModel)]="phone"
+          />
+        </div>
+
+      </div>
+    </div>
+
+    <!-- APPEAL DETAILS -->
+
+    <div class="form-section">
+      <h3>✍️ Appeal Details</h3>
+
+      <div class="form-field">
+        <label for="appeal-reason">Reason for Appeal *</label>
+
+        <textarea
+          id="appeal-reason"
+          name="appealReason"
+          rows="4"
+          required
+          minlength="10"
+          maxlength="3000"
+          [(ngModel)]="appealReason"
+        ></textarea>
+      </div>
+
+      <div class="form-field">
+        <label for="rejection-reason">Reason Stated by Insurer</label>
+
+        <textarea
+          id="rejection-reason"
+          name="rejectionReason"
+          rows="3"
+          maxlength="2000"
+          [(ngModel)]="rejectionReason"
+        ></textarea>
+      </div>
+
+      <div class="form-field">
+        <label for="requested-resolution">Requested Resolution *</label>
+
+        <textarea
+          id="requested-resolution"
+          name="requestedResolution"
+          rows="3"
+          required
+          minlength="5"
+          maxlength="2000"
+          [(ngModel)]="requestedResolution"
+        ></textarea>
+      </div>
+
+      <div class="form-field">
+        <label for="additional-explanation">Additional Explanation</label>
+
+        <textarea
+          id="additional-explanation"
+          name="additionalExplanation"
+          rows="3"
+          maxlength="3000"
+          [(ngModel)]="additionalExplanation"
+        ></textarea>
+      </div>
+    </div>
+
+    <!-- DEDUCTIONS -->
+
+    <div class="form-section">
+      <h3>⚠️ Disputed Deductions</h3>
+
+      <p class="section-note">
+        Add only deductions you want the insurer to review.
+      </p>
+
+      @for (
+        deduction of disputedDeductions;
+        track $index;
+        let i = $index
+      ) {
+
+        <article class="deduction-card">
+
+          <div class="card-heading">
+            <h4>Deduction {{ i + 1 }}</h4>
+
+            <button
+              type="button"
+              class="remove-button"
+              (click)="removeDeduction(i)"
+              [disabled]="isGenerating()"
+            >
+              Remove
+            </button>
+          </div>
+
+          <div class="form-grid">
+
+            <div class="form-field">
+              <label [for]="'deduction-reason-' + i">
+                Deduction Reason
+              </label>
+
+              <input
+                [id]="'deduction-reason-' + i"
+                [name]="'deductionReason' + i"
+                type="text"
+                required
+                maxlength="500"
+                [(ngModel)]="deduction.reason"
+              />
+            </div>
+
+            <div class="form-field">
+              <label [for]="'deduction-amount-' + i">
+                Deduction Amount
+              </label>
+
+              <input
+                [id]="'deduction-amount-' + i"
+                [name]="'deductionAmount' + i"
+                type="number"
+                min="0"
+                step="0.01"
+                [(ngModel)]="deduction.amount"
+              />
+            </div>
+
+          </div>
+
+          <div class="form-field">
+            <label [for]="'deduction-explanation-' + i">
+              Explanation
+            </label>
+
+            <textarea
+              [id]="'deduction-explanation-' + i"
+              [name]="'deductionExplanation' + i"
+              rows="2"
+              maxlength="2000"
+              [(ngModel)]="deduction.explanation"
+            ></textarea>
+          </div>
+
+        </article>
+      }
+
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="addDeduction()"
+        [disabled]="isGenerating() || disputedDeductions.length >= 30"
+      >
+        + Add Deduction
+      </button>
+    </div>
+
+    <!-- POLICY CLAUSES -->
+
+    <div class="form-section">
+      <h3>📘 Relevant Policy Clauses</h3>
+
+      <p class="section-note">
+        Enter only clauses found in the original policy.
+      </p>
+
+      <div class="inline-form">
+
+        <input
+          type="text"
+          name="newPolicyClause"
+          maxlength="1000"
+          [(ngModel)]="newPolicyClause"
+          placeholder="Enter a relevant policy clause"
+        />
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="addPolicyClause()"
+          [disabled]="isGenerating()"
+        >
+          Add Clause
+        </button>
+
+      </div>
+
+      @if (policyClauses.length > 0) {
+
+        <ul class="editable-list">
+
+          @for (clause of policyClauses; track $index; let i = $index) {
+
+            <li>
+              <span>{{ clause }}</span>
+
+              <button
+                type="button"
+                class="remove-button"
+                (click)="removePolicyClause(i)"
+                [disabled]="isGenerating()"
+              >
+                Remove
+              </button>
+            </li>
+
+          }
+
+        </ul>
+      }
+    </div>
+
+    <!-- SUPPORTING DOCUMENTS -->
+
+    <div class="form-section">
+      <h3>📂 Supporting Documents</h3>
+
+      <p class="section-note">
+        List documents you actually have available.
+        This form does not upload or verify their contents.
+      </p>
+
+      <div class="inline-form">
+
+        <input
+          type="text"
+          name="newSupportingDocument"
+          maxlength="1000"
+          [(ngModel)]="newSupportingDocument"
+          placeholder="Example: Claim settlement letter"
+        />
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="addSupportingDocument()"
+          [disabled]="isGenerating()"
+        >
+          Add Document
+        </button>
+
+      </div>
+
+      @if (supportingDocuments.length > 0) {
+
+        <ul class="editable-list">
+
+          @for (
+            document of supportingDocuments;
+            track $index;
+            let i = $index
+          ) {
+
+            <li>
+              <span>{{ document }}</span>
+
+              <button
+                type="button"
+                class="remove-button"
+                (click)="removeSupportingDocument(i)"
+                [disabled]="isGenerating()"
+              >
+                Remove
+              </button>
+            </li>
+
+          }
+
+        </ul>
+      }
+    </div>
+
+    <!-- GENERATE -->
+
+    <div class="form-actions">
+
+      <button
+        type="submit"
+        class="primary-button"
+        [disabled]="
+          !appealForm.valid ||
+          !isFormValid() ||
+          isGenerating()
+        "
+      >
+        {{
+          isGenerating()
+            ? 'Generating Appeal...'
+            : 'Generate Appeal Letter'
+        }}
+      </button>
+
+    </div>
+
+  </form>
+
+  <!-- MESSAGES -->
+
+  @if (errorMessage()) {
+    <p class="error-message" role="alert">
+      {{ errorMessage() }}
+    </p>
+  }
+
+  @if (successMessage()) {
+    <p class="success-message" role="status">
+      {{ successMessage() }}
+    </p>
+  }
+
+  <!-- RESULTS -->
+
+  @if (result(); as response) {
+
+    <section class="appeal-results">
+
+      <h3>✅ Generated Appeal Letter</h3>
+
+      <div class="appeal-type">
+        <strong>Appeal Type:</strong>
+        {{ getAppealTypeLabel(response.appeal_type) }}
+      </div>
+
+      <!-- LETTER PREVIEW -->
+
+      <div class="letter-card">
+
+        <div class="letter-toolbar">
+
+          <h4>Appeal Letter Preview</h4>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="copyAppealLetter()"
+          >
+            Copy Letter
+          </button>
+
+        </div>
+
+        <pre class="letter-content">{{ response.appeal_letter }}</pre>
+
+        @if (copyMessage()) {
+          <p class="copy-message" role="status">
+            {{ copyMessage() }}
+          </p>
+        }
+
+      </div>
+
+      <!-- DOWNLOAD BUTTONS -->
+
+      <div class="form-section">
+
+        <h3>📥 Download Appeal Letter</h3>
+
+        <p class="section-note">
+          Review the generated letter before downloading
+          or submitting it to your insurer.
+        </p>
+
+        <div class="inline-form">
+
+          <button
+            type="button"
+            class="primary-button"
+            (click)="downloadAppealPdf()"
+            [disabled]="isDownloadingPdf() || isDownloadingTxt()"
+          >
+            {{
+              isDownloadingPdf()
+                ? 'Generating PDF...'
+                : 'Download Appeal Letter as PDF'
+            }}
+          </button>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="downloadAppealTxt()"
+            [disabled]="isDownloadingPdf() || isDownloadingTxt()"
+          >
+            {{
+              isDownloadingTxt()
+                ? 'Generating TXT...'
+                : 'Download Appeal Letter as TXT'
+            }}
+          </button>
+
+        </div>
+
+        @if (downloadError()) {
+          <p class="error-message" role="alert">
+            {{ downloadError() }}
+          </p>
+        }
+
+      </div>
+
+      <!-- SUPPORTING DOCUMENTS -->
+
+      <h3>📂 Supporting Document Checklist</h3>
+
+      <ul class="result-list">
+        @for (document of response.supporting_documents; track $index) {
+          <li>{{ document }}</li>
+        }
+      </ul>
+
+      <!-- QUESTIONS -->
+
+      <h3>💬 Questions to Ask the Insurer</h3>
+
+      <ol class="result-list">
+        @for (question of response.clarification_questions; track $index) {
+          <li>{{ question }}</li>
+        }
+      </ol>
+
+      <!-- WARNINGS -->
+
+      <h3>⚠️ Review Warnings</h3>
+
+      @if (response.warnings.length > 0) {
+
+        <ul class="warning-list">
+          @for (warning of response.warnings; track $index) {
+            <li>{{ warning }}</li>
+          }
+        </ul>
+
+      } @else {
+
+        <p class="empty-state">
+          No warnings were generated by the current checks.
+          This does not confirm that the appeal is complete.
+        </p>
+
+      }
+
+      <p class="appeal-disclaimer">
+        {{ response.disclaimer }}
+      </p>
+
+    </section>
+
+  }
+
+</section>

@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { ClaimAppeal } from './claim-appeal/claim-appeal';
 
 import { ClaimReadiness } from './claim-readiness/claim-readiness';
 import { Report } from './services/report';
@@ -222,7 +223,7 @@ interface CombinedClaimResponse {
 
 @Component({
   selector: 'app-root',
-  imports: [ClaimReadiness],
+  imports: [ClaimReadiness, ClaimAppeal],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
