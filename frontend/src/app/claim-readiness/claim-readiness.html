@@ -95,7 +95,7 @@
                 [id]="'status-' + document.document_type"
                 [value]="document.status"
                 (change)="onDocumentStatusChanged($event, document.document_type)"
-                [disabled]="isAnalyzing()"
+                [disabled]="isAnalyzing() || isDownloadingReport()"
               >
 
                 <option value="not_verified">
@@ -124,7 +124,7 @@
         type="button"
         class="analyze-button"
         (click)="analyzeReadiness()"
-        [disabled]="isAnalyzing()"
+        [disabled]="isAnalyzing() || isDownloadingReport()"
       >
 
         {{
@@ -146,6 +146,37 @@
     <div class="readiness-results">
 
       <h3>Claim Readiness Summary</h3>
+
+      <!-- PDF DOWNLOAD BUTTON -->
+
+      <div class="report-download-section">
+
+        <button
+          type="button"
+          class="analyze-button"
+          (click)="downloadReadinessReport()"
+          [disabled]="isDownloadingReport()"
+        >
+
+          {{
+            isDownloadingReport()
+              ? 'Generating PDF...'
+              : 'Download Claim Readiness Report'
+          }}
+
+        </button>
+
+        @if (reportError()) {
+
+          <p class="error-message" role="alert">
+            {{ reportError() }}
+          </p>
+
+        }
+
+      </div>
+
+      <!-- READINESS STATUS -->
 
       <div class="readiness-status-banner">
 

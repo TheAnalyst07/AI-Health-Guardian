@@ -2,7 +2,6 @@
 
   <header class="page-header">
     <h1>🏥 AI Health Guardian</h1>
-
     <p>Your AI-powered health insurance assistant</p>
 
     <div
@@ -13,12 +12,9 @@
     </div>
   </header>
 
-  <!-- ================================================= -->
-  <!-- MODULE 1: INSURANCE POLICY ANALYZER -->
-  <!-- ================================================= -->
+  <!-- POLICY ANALYZER -->
 
   <section class="upload-card">
-
     <h2>Insurance Policy Analyzer</h2>
 
     <p>
@@ -44,13 +40,11 @@
     @if (uploadMessage()) {
       <p class="message">{{ uploadMessage() }}</p>
     }
-
   </section>
 
   @if (policyData()) {
 
     <section class="results-section">
-
       <h2>Insurance Policy Summary</h2>
 
       <p class="disclaimer">
@@ -59,11 +53,8 @@
       </p>
 
       <div class="policy-grid">
-
         @for (field of policyFields(); track field.label) {
-
           <article class="policy-card">
-
             <h3>{{ field.label }}</h3>
 
             <p class="field-value">
@@ -75,17 +66,12 @@
                 Source: Page {{ field.data.page }}
               </span>
             }
-
           </article>
-
         }
-
       </div>
-
     </section>
 
     <section class="conditions-section">
-
       <h2>⏳ Waiting Periods</h2>
 
       <p class="section-description">
@@ -94,13 +80,9 @@
       </p>
 
       @if (getWaitingPeriods().length > 0) {
-
         <div class="condition-list">
-
           @for (condition of getWaitingPeriods(); track $index) {
-
             <article class="condition-card waiting-card">
-
               <p>{{ condition.value }}</p>
 
               @if (condition.page !== null) {
@@ -108,25 +90,17 @@
                   Source: Page {{ condition.page }}
                 </span>
               }
-
             </article>
-
           }
-
         </div>
-
       } @else {
-
         <p class="empty-state">
           No waiting periods detected. Check the original policy.
         </p>
-
       }
-
     </section>
 
     <section class="conditions-section">
-
       <h2>⚠️ Policy Exclusions</h2>
 
       <p class="section-description">
@@ -135,13 +109,9 @@
       </p>
 
       @if (getExclusions().length > 0) {
-
         <div class="condition-list">
-
           @for (condition of getExclusions(); track $index) {
-
             <article class="condition-card exclusion-card">
-
               <p>{{ condition.value }}</p>
 
               @if (condition.page !== null) {
@@ -149,28 +119,17 @@
                   Source: Page {{ condition.page }}
                 </span>
               }
-
             </article>
-
           }
-
         </div>
-
       } @else {
-
         <p class="empty-state">
-          No waiting periods or exclusions were detected.
-          Verify the original policy.
+          No exclusions detected. Check the original policy.
         </p>
-
       }
-
     </section>
 
-    <!-- POLICY Q&A -->
-
     <section class="qa-section">
-
       <h2>🤖 Ask About Your Insurance Policy</h2>
 
       <p class="section-description">
@@ -192,7 +151,6 @@
       ></textarea>
 
       <div class="question-footer">
-
         <span class="character-count">
           {{ question().length }}/500 characters
         </span>
@@ -204,7 +162,6 @@
         >
           {{ isAsking() ? 'Searching...' : 'Ask Health Guardian' }}
         </button>
-
       </div>
 
       @if (questionError()) {
@@ -212,60 +169,39 @@
       }
 
       @if (questionResponse(); as response) {
-
         <div class="qa-results">
-
           <h3>Relevant Policy Information</h3>
-
           <p class="qa-answer">{{ response.answer }}</p>
 
           @if (response.sources.length > 0) {
-
             <div class="source-list">
-
               @for (source of response.sources; track $index) {
-
                 <article class="source-card">
-
                   <p>{{ source.text }}</p>
-
                   <span class="page-reference">
                     Source: Page {{ source.page }}
                   </span>
-
                 </article>
-
               }
-
             </div>
-
           } @else {
-
             <p class="empty-state">
               No relevant policy passages were retrieved.
             </p>
-
           }
-
         </div>
-
       }
 
       <p class="qa-disclaimer">
         This feature retrieves document passages.
         It does not confirm claim eligibility or provide medical advice.
       </p>
-
     </section>
-
   }
 
-  <!-- ================================================= -->
-  <!-- MODULE 2: HOSPITAL BILL ANALYZER -->
-  <!-- ================================================= -->
+  <!-- HOSPITAL BILL ANALYZER -->
 
   <section class="upload-card hospital-upload">
-
     <h2>🏥 Hospital Bill Analyzer</h2>
 
     <p>
@@ -291,13 +227,11 @@
     @if (billMessage()) {
       <p class="message">{{ billMessage() }}</p>
     }
-
   </section>
 
   @if (billData(); as bill) {
 
     <section class="bill-results">
-
       <h2>Hospital Bill Analysis</h2>
 
       <p class="disclaimer">
@@ -305,48 +239,55 @@
         Verify all findings against the original bill.
       </p>
 
-      <div class="hospital-details-card">
+      <div class="report-download-section">
+        <button
+          type="button"
+          (click)="downloadHospitalBillReport()"
+          [disabled]="isDownloadingBillReport() || isAnalyzingBill()"
+        >
+          {{
+            isDownloadingBillReport()
+              ? 'Generating PDF...'
+              : 'Download Hospital Bill Report'
+          }}
+        </button>
 
+        @if (billReportError()) {
+          <p class="error-message" role="alert">
+            {{ billReportError() }}
+          </p>
+        }
+      </div>
+
+      <div class="hospital-details-card">
         <h3>🏥 Hospital Information</h3>
 
         <div class="details-grid">
-
           <div>
             <span class="detail-label">Hospital Name</span>
-            <strong>
-              {{ displayValue(getHospitalDetails().hospital_name) }}
-            </strong>
+            <strong>{{ displayValue(getHospitalDetails().hospital_name) }}</strong>
           </div>
 
           <div>
             <span class="detail-label">Bill Number</span>
-            <strong>
-              {{ displayValue(getHospitalDetails().bill_number) }}
-            </strong>
+            <strong>{{ displayValue(getHospitalDetails().bill_number) }}</strong>
           </div>
 
           <div>
             <span class="detail-label">Admission Date</span>
-            <strong>
-              {{ displayValue(getHospitalDetails().admission_date) }}
-            </strong>
+            <strong>{{ displayValue(getHospitalDetails().admission_date) }}</strong>
           </div>
 
           <div>
             <span class="detail-label">Discharge Date</span>
-            <strong>
-              {{ displayValue(getHospitalDetails().discharge_date) }}
-            </strong>
+            <strong>{{ displayValue(getHospitalDetails().discharge_date) }}</strong>
           </div>
-
         </div>
-
       </div>
 
       <h3 class="section-heading">💰 Bill Summary</h3>
 
       <div class="bill-summary-grid">
-
         <article class="summary-card">
           <h3>Calculated Total</h3>
           <p>{{ formatCurrency(bill.calculated_total) }}</p>
@@ -372,15 +313,12 @@
           <h3>Potential Duplicates</h3>
           <p>{{ bill.potential_duplicates.length }}</p>
         </article>
-
       </div>
 
       <h3 class="section-heading">📋 Detailed Expense Breakdown</h3>
 
       <div class="table-wrapper">
-
         <table class="expense-table">
-
           <thead>
             <tr>
               <th>Date</th>
@@ -395,20 +333,14 @@
           </thead>
 
           <tbody>
-
             @for (expense of bill.expenses; track $index) {
-
               <tr [class.review-row]="needsReview(expense)">
-
                 <td>{{ displayValue(expense.service_date) }}</td>
                 <td>{{ expense.description }}</td>
                 <td>{{ expense.category }}</td>
                 <td>{{ displayValue(expense.quantity) }}</td>
                 <td>{{ formatCurrency(expense.unit_rate) }}</td>
-
-                <td class="amount-cell">
-                  {{ formatCurrency(expense.amount) }}
-                </td>
+                <td class="amount-cell">{{ formatCurrency(expense.amount) }}</td>
 
                 <td>
                   <span
@@ -421,15 +353,10 @@
                 </td>
 
                 <td>Page {{ expense.page }}</td>
-
               </tr>
-
             }
-
           </tbody>
-
         </table>
-
       </div>
 
       <p class="table-note">
@@ -440,7 +367,6 @@
       <h3 class="section-heading">⚠️ Billing Review Alerts</h3>
 
       <div class="alerts-summary">
-
         <div class="alert-count">
           <strong>{{ bill.potential_duplicates.length }}</strong>
           <span>Possible duplicates</span>
@@ -455,38 +381,22 @@
           <strong>{{ getMissingInformationCount() }}</strong>
           <span>Entries missing details</span>
         </div>
-
       </div>
 
       <h3>Potential Duplicate Charges</h3>
 
       @if (bill.potential_duplicates.length > 0) {
-
         <div class="condition-list">
-
           @for (expense of bill.potential_duplicates; track $index) {
-
             <article class="condition-card duplicate-card">
-
               <p>
                 <strong>{{ expense.description }}</strong>:
                 {{ formatCurrency(expense.amount) }}
               </p>
 
-              <p>
-                Service Date:
-                {{ displayValue(expense.service_date) }}
-              </p>
-
-              <p>
-                Quantity:
-                {{ displayValue(expense.quantity) }}
-              </p>
-
-              <p>
-                Unit Rate:
-                {{ formatCurrency(expense.unit_rate) }}
-              </p>
+              <p>Service Date: {{ displayValue(expense.service_date) }}</p>
+              <p>Quantity: {{ displayValue(expense.quantity) }}</p>
+              <p>Unit Rate: {{ formatCurrency(expense.unit_rate) }}</p>
 
               <p class="alert-explanation">
                 A matching charge was found.
@@ -496,81 +406,47 @@
               <span class="page-reference">
                 Source: Page {{ expense.page }}
               </span>
-
             </article>
-
           }
-
         </div>
-
       } @else {
-
         <p class="empty-state">
           No duplicate candidates detected by the current rules.
         </p>
-
       }
 
       <h3>Amount Verification</h3>
 
       @if (getArithmeticMismatchCount() > 0) {
-
         <div class="condition-list">
-
           @for (expense of bill.expenses; track $index) {
-
             @if (hasArithmeticMismatch(expense)) {
-
               <article class="condition-card mismatch-card">
-
                 <p><strong>{{ expense.description }}</strong></p>
-
-                <p>
-                  Charged:
-                  {{ formatCurrency(expense.amount) }}
-                </p>
-
-                <p>
-                  Calculated:
-                  {{ formatCurrency(expense.calculated_amount) }}
-                </p>
-
-                <p>
-                  Difference:
-                  {{ formatCurrency(expense.amount_difference) }}
-                </p>
+                <p>Charged: {{ formatCurrency(expense.amount) }}</p>
+                <p>Calculated: {{ formatCurrency(expense.calculated_amount) }}</p>
+                <p>Difference: {{ formatCurrency(expense.amount_difference) }}</p>
 
                 <span class="page-reference">
                   Source: Page {{ expense.page }}
                 </span>
-
               </article>
-
             }
-
           }
-
         </div>
-
       } @else {
-
         <p class="empty-state">
           No quantity × rate mismatches detected in entries
           containing both values.
         </p>
-
       }
 
       <h3>Missing Information</h3>
 
       @if (getMissingInformationCount() > 0) {
-
         <div class="condition-list">
-
           @for (item of bill.missing_information ?? []; track $index) {
-
             <article class="condition-card missing-card">
-
               <strong>{{ item.description }}</strong>
 
               <ul>
@@ -582,37 +458,26 @@
               <span class="page-reference">
                 Source: Page {{ item.page }}
               </span>
-
             </article>
-
           }
-
         </div>
-
       } @else {
-
         <p class="empty-state">
           No missing service dates, quantities, or unit rates
           detected in the extracted expense entries.
         </p>
-
       }
 
       <p class="bill-warning">
         These are automated checks, not proof of incorrect billing.
         Verify discrepancies with the hospital.
       </p>
-
     </section>
-
   }
 
-  <!-- ================================================= -->
-  <!-- MODULE 3: INSURANCE CLAIM ANALYZER -->
-  <!-- ================================================= -->
+  <!-- INSURANCE CLAIM ANALYZER -->
 
   <section class="upload-card claim-upload">
-
     <h2>💰 Insurance Claim Analyzer</h2>
 
     <p>
@@ -638,13 +503,11 @@
     @if (claimMessage()) {
       <p class="message">{{ claimMessage() }}</p>
     }
-
   </section>
 
   @if (claimData(); as claim) {
 
     <section class="claim-results">
-
       <h2>Insurance Claim Analysis</h2>
 
       <p class="disclaimer">
@@ -653,80 +516,72 @@
         or rejection is justified.
       </p>
 
+      <div class="report-download-section">
+        <button
+          type="button"
+          (click)="downloadInsuranceClaimReport()"
+          [disabled]="isDownloadingClaimReport() || isAnalyzingClaim()"
+        >
+          {{
+            isDownloadingClaimReport()
+              ? 'Generating PDF...'
+              : 'Download Insurance Claim Report'
+          }}
+        </button>
+
+        @if (claimReportError()) {
+          <p class="error-message" role="alert">
+            {{ claimReportError() }}
+          </p>
+        }
+      </div>
+
       <div class="claim-information-card">
-
         <div class="claim-header">
-
           <h3>📄 Claim Information</h3>
 
           <span
             class="claim-status"
-            [class.claim-approved]="
-              claim.normalized_claim_status === 'approved'
-            "
-            [class.claim-partial]="
-              claim.normalized_claim_status === 'partially_approved'
-            "
-            [class.claim-rejected]="
-              claim.normalized_claim_status === 'rejected'
-            "
+            [class.claim-approved]="claim.normalized_claim_status === 'approved'"
+            [class.claim-partial]="claim.normalized_claim_status === 'partially_approved'"
+            [class.claim-rejected]="claim.normalized_claim_status === 'rejected'"
           >
             {{ getClaimStatusLabel() }}
           </span>
-
         </div>
 
         <div class="details-grid">
-
           @for (field of claimFields(); track field.label) {
-
             <div>
-
-              <span class="detail-label">
-                {{ field.label }}
-              </span>
-
-              <strong>
-                {{ displayValue(field.data.value) }}
-              </strong>
+              <span class="detail-label">{{ field.label }}</span>
+              <strong>{{ displayValue(field.data.value) }}</strong>
 
               @if (field.data.page !== null) {
                 <span class="page-reference">
                   Source: Page {{ field.data.page }}
                 </span>
               }
-
             </div>
-
           }
-
         </div>
-
       </div>
 
       <h3 class="section-heading">💰 Claim Financial Summary</h3>
 
       <div class="bill-summary-grid">
-
         <article class="summary-card">
           <h3>Claimed Amount</h3>
-          <p>
-            {{ formatCurrency(claim.financial_summary.claimed_amount) }}
-          </p>
+          <p>{{ formatCurrency(claim.financial_summary.claimed_amount) }}</p>
         </article>
 
         <article class="summary-card">
           <h3>Approved Amount</h3>
-          <p>
-            {{ formatCurrency(claim.financial_summary.approved_amount) }}
-          </p>
+          <p>{{ formatCurrency(claim.financial_summary.approved_amount) }}</p>
         </article>
 
         <article class="summary-card">
           <h3>Stated Deductions</h3>
-          <p>
-            {{ formatCurrency(claim.financial_summary.stated_deduction) }}
-          </p>
+          <p>{{ formatCurrency(claim.financial_summary.stated_deduction) }}</p>
         </article>
 
         <article
@@ -735,63 +590,44 @@
         >
           <h3>Reconciliation Difference</h3>
           <p>
-            {{
-              formatCurrency(
-                claim.financial_summary.reconciliation_difference
-              )
-            }}
+            {{ formatCurrency(claim.financial_summary.reconciliation_difference) }}
           </p>
         </article>
-
       </div>
 
       <div
         class="reconciliation-banner"
         [class.reconciliation-warning]="hasClaimReconciliationIssue()"
       >
-
         @if (hasClaimReconciliationIssue()) {
-
           <strong>⚠️ Financial discrepancy detected</strong>
-
           <p>
             The claim figures or deduction breakdown do not reconcile.
             Request clarification from the insurer.
           </p>
-
         } @else if (
           claim.financial_summary.reconciliation_difference !== null &&
           claim.financial_summary.breakdown_difference !== null
         ) {
-
           <strong>✅ Financial amounts reconcile</strong>
-
           <p>
             The stated deductions match the calculated claim difference
             and itemized deduction total.
           </p>
-
         } @else {
-
           <strong>Financial reconciliation incomplete</strong>
-
           <p>
             Some amounts are unavailable.
             Review the original claim letter.
           </p>
-
         }
-
       </div>
 
       <h3 class="section-heading">📋 Deduction Breakdown</h3>
 
       @if (claim.deductions.length > 0) {
-
         <div class="table-wrapper">
-
           <table class="expense-table claim-table">
-
             <thead>
               <tr>
                 <th>Deduction Reason</th>
@@ -801,118 +637,74 @@
             </thead>
 
             <tbody>
-
               @for (deduction of claim.deductions; track $index) {
-
                 <tr>
                   <td>{{ deduction.reason }}</td>
-
-                  <td class="amount-cell">
-                    {{ formatCurrency(deduction.amount) }}
-                  </td>
-
+                  <td class="amount-cell">{{ formatCurrency(deduction.amount) }}</td>
                   <td>Page {{ deduction.page }}</td>
                 </tr>
-
               }
-
             </tbody>
-
           </table>
-
         </div>
-
       } @else {
-
         <p class="empty-state">
           No itemized deduction breakdown was detected.
         </p>
-
       }
 
       <h3 class="section-heading">📂 Documents Requested by Insurer</h3>
 
       @if (claim.requested_documents.length > 0) {
-
         <div class="condition-list">
-
           @for (document of claim.requested_documents; track $index) {
-
             <article class="condition-card document-card">
-
               <strong>{{ document.document }}</strong>
-
               <p>
                 The insurer's letter requests this document.
                 Confirm whether it is still outstanding.
               </p>
-
               <span class="page-reference">
                 Source: Page {{ document.page }}
               </span>
-
             </article>
-
           }
-
         </div>
-
       } @else {
-
         <p class="empty-state">
           No document requests detected in the letter.
         </p>
-
       }
 
       <h3 class="section-heading">⚠️ Claim Review Warnings</h3>
 
       @if (claim.warnings.length > 0) {
-
         <div class="condition-list">
-
           @for (warning of claim.warnings; track $index) {
-
             <article class="condition-card mismatch-card">
               <p>{{ warning }}</p>
             </article>
-
           }
-
         </div>
-
       } @else {
-
         <p class="empty-state">
           No warnings detected by the current rules.
           This does not confirm the insurer's decision is correct.
         </p>
-
       }
 
       <h3 class="section-heading">💬 Questions to Ask Your Insurer</h3>
 
       @if (claim.clarification_questions.length > 0) {
-
         <ol class="clarification-list">
-
-          @for (
-            question of claim.clarification_questions;
-            track $index
-          ) {
-
+          @for (question of claim.clarification_questions; track $index) {
             <li>{{ question }}</li>
-
           }
-
         </ol>
-
       } @else {
-
         <p class="empty-state">
           No specific clarification questions were generated.
         </p>
-
       }
 
       <p class="bill-warning">
@@ -920,17 +712,12 @@
         Review the original policy and settlement letter,
         and confirm disputed amounts with the insurer.
       </p>
-
     </section>
-
   }
 
-  <!-- ================================================= -->
-  <!-- MODULE 4: COMBINED CLAIM REVIEW -->
-  <!-- ================================================= -->
+  <!-- COMBINED CLAIM REVIEW -->
 
   <section class="upload-card combined-upload">
-
     <h2>🔗 Combined Claim Review</h2>
 
     <p>
@@ -941,10 +728,7 @@
     <div class="combined-upload-grid">
 
       <div class="combined-file-card">
-
-        <label for="combined-policy">
-          1. Insurance Policy PDF
-        </label>
+        <label for="combined-policy">1. Insurance Policy PDF</label>
 
         <input
           id="combined-policy"
@@ -957,14 +741,10 @@
         <span class="selected-file">
           {{ combinedPolicyFile()?.name ?? 'No file selected' }}
         </span>
-
       </div>
 
       <div class="combined-file-card">
-
-        <label for="combined-bill">
-          2. Hospital Bill PDF
-        </label>
+        <label for="combined-bill">2. Hospital Bill PDF</label>
 
         <input
           id="combined-bill"
@@ -977,14 +757,10 @@
         <span class="selected-file">
           {{ combinedBillFile()?.name ?? 'No file selected' }}
         </span>
-
       </div>
 
       <div class="combined-file-card">
-
-        <label for="combined-claim">
-          3. Claim Letter PDF
-        </label>
+        <label for="combined-claim">3. Claim Letter PDF</label>
 
         <input
           id="combined-claim"
@@ -997,7 +773,6 @@
         <span class="selected-file">
           {{ combinedClaimFile()?.name ?? 'No file selected' }}
         </span>
-
       </div>
 
     </div>
@@ -1017,127 +792,101 @@
     @if (combinedMessage()) {
       <p class="message">{{ combinedMessage() }}</p>
     }
-
   </section>
 
   @if (combinedData(); as review) {
 
     <section class="combined-results">
-
       <h2>🔗 Combined Claim Review Report</h2>
 
       <p class="disclaimer">
         {{ review.disclaimer }}
       </p>
 
-      <!-- UPLOADED DOCUMENTS -->
+      <!-- NEW: COMBINED CLAIM PDF DOWNLOAD -->
+
+      <div class="report-download-section">
+        <button
+          type="button"
+          (click)="downloadCombinedClaimReport()"
+          [disabled]="isDownloadingCombinedReport() || isAnalyzingCombined()"
+        >
+          {{
+            isDownloadingCombinedReport()
+              ? 'Generating PDF...'
+              : 'Download Combined Claim Report'
+          }}
+        </button>
+
+        @if (combinedReportError()) {
+          <p class="error-message" role="alert">
+            {{ combinedReportError() }}
+          </p>
+        }
+      </div>
 
       @if (combinedDocuments(); as documents) {
-
         <div class="combined-document-summary">
-
           <h3>📂 Documents Reviewed</h3>
-
-          <p>
-            <strong>Policy:</strong>
-            {{ documents.policy }}
-          </p>
-
-          <p>
-            <strong>Hospital Bill:</strong>
-            {{ documents.hospital_bill }}
-          </p>
-
-          <p>
-            <strong>Claim Letter:</strong>
-            {{ documents.claim_letter }}
-          </p>
-
+          <p><strong>Policy:</strong> {{ documents.policy }}</p>
+          <p><strong>Hospital Bill:</strong> {{ documents.hospital_bill }}</p>
+          <p><strong>Claim Letter:</strong> {{ documents.claim_letter }}</p>
         </div>
-
       }
 
-      <!-- IDENTITY WARNING -->
-
       @if (!review.policy_identity_verified) {
-
         <div class="identity-warning">
-
           <strong>⚠️ Document Identity Not Verified</strong>
-
           <p>
             The uploaded policy and claim letter do not have
             matching verified identifiers.
-
             Confirm that all documents belong to the same
             insurance claim before interpreting policy conditions.
           </p>
-
         </div>
-
       } @else {
-
         <div class="identity-success">
-
           <strong>✅ Extracted Policy Identifiers Match</strong>
-
           <p>
             The extracted policy number and insurer name match
             between the policy and claim letter.
-
             This does not independently establish document authenticity.
           </p>
-
         </div>
-
       }
-
-      <!-- FINANCIAL SUMMARY -->
 
       <h3 class="section-heading">💰 Consolidated Financial Summary</h3>
 
       <div class="bill-summary-grid">
-
         <article class="summary-card">
           <h3>Hospital Bill Total</h3>
-          <p>
-            {{ formatCurrency(review.summary.hospital_bill_total) }}
-          </p>
+          <p>{{ formatCurrency(review.summary.hospital_bill_total) }}</p>
         </article>
 
         <article class="summary-card">
           <h3>Claimed Amount</h3>
-          <p>
-            {{ formatCurrency(review.summary.claimed_amount) }}
-          </p>
+          <p>{{ formatCurrency(review.summary.claimed_amount) }}</p>
         </article>
 
         <article class="summary-card">
           <h3>Approved Amount</h3>
-          <p>
-            {{ formatCurrency(review.summary.approved_amount) }}
-          </p>
+          <p>{{ formatCurrency(review.summary.approved_amount) }}</p>
         </article>
 
         <article class="summary-card">
           <h3>Deducted Amount</h3>
-          <p>
-            {{ formatCurrency(review.summary.deducted_amount) }}
-          </p>
+          <p>{{ formatCurrency(review.summary.deducted_amount) }}</p>
         </article>
-
       </div>
 
       <p class="claim-summary-note">
-        Claim Status: <strong>{{ getCombinedClaimStatus() }}</strong>
+        Claim Status:
+        <strong>{{ getCombinedClaimStatus() }}</strong>
       </p>
-
-      <!-- REVIEW COUNTS -->
 
       <h3 class="section-heading">📊 Review Overview</h3>
 
       <div class="combined-stats-grid">
-
         <article class="combined-stat matched-stat">
           <strong>{{ combinedMatchedCount() }}</strong>
           <span>Matched Checks</span>
@@ -1152,21 +901,14 @@
           <strong>{{ review.not_verified_items_count }}</strong>
           <span>Not Verified</span>
         </article>
-
       </div>
-
-      <!-- DOCUMENT CHECKS -->
 
       <h3 class="section-heading">📋 Document Verification</h3>
 
       <div class="combined-check-list">
-
         @for (check of review.document_checks; track $index) {
-
           <article class="combined-check-card">
-
             <div class="combined-check-header">
-
               <h4>{{ check.check }}</h4>
 
               <span
@@ -1177,47 +919,36 @@
               >
                 {{ getCombinedStatusLabel(check.status) }}
               </span>
-
             </div>
 
             <p>{{ check.message }}</p>
 
             <div class="combined-sources">
-
               @for (source of check.sources; track $index) {
-
                 <span class="page-reference">
                   {{ getCombinedDocumentLabel(source.document) }}
                   : Page {{ source.page }}
+
+                  @if (source.field) {
+                    ({{ source.field.replace('_', ' ') }})
+                  }
                 </span>
-
               }
-
             </div>
-
           </article>
-
         }
-
       </div>
-
-      <!-- POLICY FINDINGS -->
 
       <h3 class="section-heading">⚠️ Deduction-Related Policy Findings</h3>
 
       @if (review.policy_review.deduction_related_findings.length > 0) {
-
         <div class="combined-check-list">
-
           @for (
             finding of review.policy_review.deduction_related_findings;
             track $index
           ) {
-
             <article class="combined-check-card">
-
               <div class="combined-check-header">
-
                 <h4>{{ finding.check }}</h4>
 
                 <span
@@ -1228,114 +959,79 @@
                 >
                   {{ getCombinedStatusLabel(finding.status) }}
                 </span>
-
               </div>
 
               <p>{{ finding.message }}</p>
 
               <div class="combined-sources">
-
                 @for (source of finding.sources; track $index) {
-
                   <span class="page-reference">
                     {{ getCombinedDocumentLabel(source.document) }}
                     : Page {{ source.page }}
+
+                    @if (source.field) {
+                      ({{ source.field.replace('_', ' ') }})
+                    }
                   </span>
-
                 }
-
               </div>
-
             </article>
-
           }
-
         </div>
-
       } @else {
-
         <p class="empty-state">
           No deduction-related policy findings were generated.
         </p>
-
       }
-
-      <!-- WAITING PERIODS -->
 
       <h3 class="section-heading">⏳ Waiting Periods for Review</h3>
 
       @if (review.policy_review.waiting_periods_for_review.length > 0) {
-
         <div class="condition-list">
-
           @for (
             condition of review.policy_review.waiting_periods_for_review;
             track $index
           ) {
-
             <article class="condition-card waiting-card">
-
               <p>{{ condition.value }}</p>
 
               @if (condition.page !== null) {
-
                 <span class="page-reference">
                   Insurance Policy: Page {{ condition.page }}
                 </span>
-
               }
-
             </article>
-
           }
-
         </div>
-
       } @else {
-
         <p class="empty-state">
           No waiting periods were extracted for review.
         </p>
-
       }
-
-      <!-- EXCLUSIONS -->
 
       <h3 class="section-heading">⚠️ Exclusions for Review</h3>
 
       @if (review.policy_review.exclusions_for_review.length > 0) {
-
         <div class="condition-list">
-
           @for (
             condition of review.policy_review.exclusions_for_review;
             track $index
           ) {
-
             <article class="condition-card exclusion-card">
-
               <p>{{ condition.value }}</p>
 
               @if (condition.page !== null) {
-
                 <span class="page-reference">
                   Insurance Policy: Page {{ condition.page }}
                 </span>
-
               }
-
             </article>
-
           }
-
         </div>
-
       } @else {
-
         <p class="empty-state">
           No exclusions were extracted for review.
         </p>
-
       }
 
       <p class="table-note">
@@ -1343,52 +1039,38 @@
         conditions applicable to the submitted claim.
       </p>
 
-      <!-- REQUESTED DOCUMENTS -->
-
       <h3 class="section-heading">📂 Documents Requested by Insurer</h3>
 
       @if (review.requested_documents.length > 0) {
-
         <div class="condition-list">
-
           @for (document of review.requested_documents; track $index) {
-
             <article class="condition-card document-card">
-
               <strong>{{ document.document }}</strong>
-
               <p>{{ document.message }}</p>
 
               <span class="page-reference">
                 Claim Letter: Page {{ document.page }}
               </span>
-
             </article>
-
           }
-
         </div>
-
       } @else {
-
         <p class="empty-state">
           No requested documents were identified.
         </p>
-
       }
 
       <p class="bill-warning">
         <strong>Important:</strong>
         {{ review.message }}
-
         Matching amounts do not prove claim eligibility.
         Confirm all findings with the insurer and original documents.
       </p>
-
     </section>
-
   }
-  <!-- Claim Readiness Checker -->
-<app-claim-readiness></app-claim-readiness>
+
+  <!-- CLAIM READINESS CHECKER -->
+
+  <app-claim-readiness></app-claim-readiness>
 
 </main>

@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Report } from '../services/report';
 
 type DocumentStatus = 'uploaded' | 'missing' | 'not_verified';
 
@@ -76,6 +77,8 @@ export class ClaimReadiness implements OnInit {
 
   private readonly http = inject(HttpClient);
 
+  private readonly reportService = inject(Report);
+
   private readonly apiUrl =
     'http://localhost:8000/claim-readiness';
 
@@ -94,18 +97,28 @@ export class ClaimReadiness implements OnInit {
   documentRows = signal<DocumentRow[]>([]);
 
   isLoading = signal(false);
+
   isAnalyzing = signal(false);
 
   errorMessage = signal('');
 
   result = signal<ClaimReadinessResponse | null>(null);
 
+  // PDF DOWNLOAD
+  isDownloadingReport = signal(false);
+
+  reportError = signal('');
+
+  // =====================================================
+  // INITIALIZATION
+  // =====================================================
+
   ngOnInit(): void {
     this.loadDocumentTypes();
   }
 
   // =====================================================
-  // LOAD DOCUMENT CHECKLIST
+  // LOAD DOCUMENT TYPES
   // =====================================================
 
   loadDocumentTypes(): void {
@@ -150,6 +163,8 @@ export class ClaimReadiness implements OnInit {
     this.claimType.set(select.value);
 
     this.result.set(null);
+
+    this.reportError.set('');
 
     this.buildChecklist();
   }
@@ -212,8 +227,10 @@ export class ClaimReadiness implements OnInit {
       )
     );
 
-    // Previous analysis no longer reflects current selections.
+    // Previous analysis is no longer current.
     this.result.set(null);
+
+    this.reportError.set('');
   }
 
   // =====================================================
@@ -246,6 +263,8 @@ export class ClaimReadiness implements OnInit {
 
     this.errorMessage.set('');
 
+    this.reportError.set('');
+
     this.result.set(null);
 
     this.http.post<ClaimReadinessResponse>(
@@ -269,6 +288,43 @@ export class ClaimReadiness implements OnInit {
         );
 
         this.isAnalyzing.set(false);
+      }
+    });
+  }
+
+  // =====================================================
+  // DOWNLOAD CLAIM READINESS PDF
+  // =====================================================
+
+  downloadReadinessReport(): void {
+
+    const analysis = this.result();
+
+    if (!analysis || this.isDownloadingReport()) {
+      return;
+    }
+
+    this.isDownloadingReport.set(true);
+
+    this.reportError.set('');
+
+    this.reportService.downloadReport(
+      'claim_readiness',
+      { ...analysis }
+    ).subscribe({
+
+      next: () => {
+
+        this.isDownloadingReport.set(false);
+      },
+
+      error: () => {
+
+        this.reportError.set(
+          'Unable to download the PDF report. Please try again.'
+        );
+
+        this.isDownloadingReport.set(false);
       }
     });
   }

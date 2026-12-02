@@ -1,10 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { ClaimReadiness } from './claim-readiness/claim-readiness';
 
+import { ClaimReadiness } from './claim-readiness/claim-readiness';
+import { Report } from './services/report';
 
 // =====================================================
-// SHARED TYPES
+// POLICY TYPES
 // =====================================================
 
 interface PolicyField {
@@ -216,7 +217,7 @@ interface CombinedClaimResponse {
 }
 
 // =====================================================
-// ANGULAR COMPONENT
+// MAIN COMPONENT
 // =====================================================
 
 @Component({
@@ -230,10 +231,11 @@ export class App {
   readonly Math = Math;
 
   private readonly http = inject(HttpClient);
+  private readonly reportService = inject(Report);
 
   backendStatus = signal('Checking backend...');
 
-  // Policy analyzer
+  // Policy
   selectedFile = signal<File | null>(null);
   isUploading = signal(false);
   uploadMessage = signal('');
@@ -252,13 +254,19 @@ export class App {
   billMessage = signal('');
   billData = signal<HospitalBillAnalysis | null>(null);
 
-  // Claim analyzer
+  isDownloadingBillReport = signal(false);
+  billReportError = signal('');
+
+  // Insurance claim
   selectedClaimFile = signal<File | null>(null);
   isAnalyzingClaim = signal(false);
   claimMessage = signal('');
   claimData = signal<ClaimAnalysis | null>(null);
 
-  // Combined claim analyzer
+  isDownloadingClaimReport = signal(false);
+  claimReportError = signal('');
+
+  // Combined claim
   combinedPolicyFile = signal<File | null>(null);
   combinedBillFile = signal<File | null>(null);
   combinedClaimFile = signal<File | null>(null);
@@ -266,7 +274,14 @@ export class App {
   isAnalyzingCombined = signal(false);
   combinedMessage = signal('');
   combinedData = signal<CombinedReview | null>(null);
-  combinedDocuments = signal<CombinedClaimResponse['documents'] | null>(null);
+
+  combinedDocuments = signal<
+    CombinedClaimResponse['documents'] | null
+  >(null);
+
+  // NEW: Combined Claim PDF Download
+  isDownloadingCombinedReport = signal(false);
+  combinedReportError = signal('');
 
   // =====================================================
   // COMPUTED FIELDS
@@ -336,16 +351,16 @@ export class App {
   }
 
   checkBackendHealth(): void {
-    this.http
-      .get<{ status: string }>('http://localhost:8000/health')
-      .subscribe({
-        next: response => {
-          this.backendStatus.set(response.status);
-        },
-        error: () => {
-          this.backendStatus.set('Backend connection failed');
-        }
-      });
+    this.http.get<{ status: string }>(
+      'http://localhost:8000/health'
+    ).subscribe({
+      next: response => {
+        this.backendStatus.set(response.status);
+      },
+      error: () => {
+        this.backendStatus.set('Backend connection failed');
+      }
+    });
   }
 
   // =====================================================
@@ -361,7 +376,10 @@ export class App {
     );
   }
 
-  private getErrorMessage(error: any, fallback: string): string {
+  private getErrorMessage(
+    error: any,
+    fallback: string
+  ): string {
     return typeof error.error?.detail === 'string'
       ? error.error.detail
       : fallback;
@@ -370,7 +388,11 @@ export class App {
   displayValue(
     value: string | number | null | undefined
   ): string {
-    if (value === null || value === undefined || value === '') {
+    if (
+      value === null ||
+      value === undefined ||
+      value === ''
+    ) {
       return 'Not provided';
     }
 
@@ -404,6 +426,7 @@ export class App {
     this.policyData.set(null);
     this.additionalConditions.set(null);
     this.uploadMessage.set('');
+
     this.question.set('');
     this.questionResponse.set(null);
     this.questionError.set('');
@@ -413,7 +436,9 @@ export class App {
     }
 
     if (!this.isValidPdf(file)) {
-      this.uploadMessage.set('Please select a valid PDF under 10 MB.');
+      this.uploadMessage.set(
+        'Please select a valid PDF under 10 MB.'
+      );
       return;
     }
 
@@ -555,6 +580,7 @@ export class App {
     this.selectedBillFile.set(null);
     this.billData.set(null);
     this.billMessage.set('');
+    this.billReportError.set('');
 
     if (!file) {
       return;
@@ -580,6 +606,7 @@ export class App {
 
     this.isAnalyzingBill.set(true);
     this.billData.set(null);
+    this.billReportError.set('');
     this.billMessage.set('Analyzing hospital bill...');
 
     this.http.post<HospitalBillResponse>(
@@ -604,6 +631,40 @@ export class App {
       }
     });
   }
+
+  downloadHospitalBillReport(): void {
+    const analysis = this.billData();
+
+    if (
+      !analysis ||
+      this.isDownloadingBillReport() ||
+      this.isAnalyzingBill()
+    ) {
+      return;
+    }
+
+    this.isDownloadingBillReport.set(true);
+    this.billReportError.set('');
+
+    this.reportService.downloadReport(
+      'hospital_bill',
+      { ...analysis }
+    ).subscribe({
+      next: () => {
+        this.isDownloadingBillReport.set(false);
+      },
+      error: () => {
+        this.billReportError.set(
+          'Unable to download the hospital bill PDF report.'
+        );
+        this.isDownloadingBillReport.set(false);
+      }
+    });
+  }
+
+  // =====================================================
+  // HOSPITAL BILL HELPERS
+  // =====================================================
 
   private getExpenseKey(expense: HospitalExpense): string {
     return JSON.stringify([
@@ -684,7 +745,7 @@ export class App {
   }
 
   // =====================================================
-  // CLAIM ANALYZER
+  // INSURANCE CLAIM ANALYZER
   // =====================================================
 
   onClaimFileSelected(event: Event): void {
@@ -694,6 +755,7 @@ export class App {
     this.selectedClaimFile.set(null);
     this.claimData.set(null);
     this.claimMessage.set('');
+    this.claimReportError.set('');
 
     if (!file) {
       return;
@@ -719,6 +781,7 @@ export class App {
 
     this.isAnalyzingClaim.set(true);
     this.claimData.set(null);
+    this.claimReportError.set('');
     this.claimMessage.set('Analyzing insurance claim...');
 
     this.http.post<ClaimAnalysisResponse>(
@@ -740,6 +803,36 @@ export class App {
           )
         );
         this.isAnalyzingClaim.set(false);
+      }
+    });
+  }
+
+  downloadInsuranceClaimReport(): void {
+    const analysis = this.claimData();
+
+    if (
+      !analysis ||
+      this.isDownloadingClaimReport() ||
+      this.isAnalyzingClaim()
+    ) {
+      return;
+    }
+
+    this.isDownloadingClaimReport.set(true);
+    this.claimReportError.set('');
+
+    this.reportService.downloadReport(
+      'claim',
+      { ...analysis }
+    ).subscribe({
+      next: () => {
+        this.isDownloadingClaimReport.set(false);
+      },
+      error: () => {
+        this.claimReportError.set(
+          'Unable to download the insurance claim PDF report.'
+        );
+        this.isDownloadingClaimReport.set(false);
       }
     });
   }
@@ -788,13 +881,13 @@ export class App {
     event: Event,
     type: 'policy' | 'bill' | 'claim'
   ): void {
-
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
 
     this.combinedData.set(null);
     this.combinedDocuments.set(null);
     this.combinedMessage.set('');
+    this.combinedReportError.set('');
 
     let selected: File | null = file;
 
@@ -854,6 +947,7 @@ export class App {
     this.isAnalyzingCombined.set(true);
     this.combinedData.set(null);
     this.combinedDocuments.set(null);
+    this.combinedReportError.set('');
     this.combinedMessage.set('Reviewing all three documents...');
 
     this.http.post<CombinedClaimResponse>(
@@ -883,17 +977,52 @@ export class App {
     });
   }
 
+  // =====================================================
+  // NEW: COMBINED CLAIM PDF DOWNLOAD
+  // =====================================================
+
+  downloadCombinedClaimReport(): void {
+    const analysis = this.combinedData();
+
+    if (
+      !analysis ||
+      this.isDownloadingCombinedReport() ||
+      this.isAnalyzingCombined()
+    ) {
+      return;
+    }
+
+    this.isDownloadingCombinedReport.set(true);
+    this.combinedReportError.set('');
+
+    this.reportService.downloadReport(
+      'combined_claim',
+      { ...analysis }
+    ).subscribe({
+      next: () => {
+        this.isDownloadingCombinedReport.set(false);
+      },
+      error: () => {
+        this.combinedReportError.set(
+          'Unable to download the Combined Claim Review PDF.'
+        );
+        this.isDownloadingCombinedReport.set(false);
+      }
+    });
+  }
+
+  // =====================================================
+  // COMBINED CLAIM HELPERS
+  // =====================================================
+
   getCombinedStatusLabel(status: string): string {
     switch (status) {
       case 'matched':
         return 'Matched';
-
       case 'review':
         return 'Review Required';
-
       case 'not_verified':
         return 'Not Verified';
-
       default:
         return 'Unknown';
     }
@@ -903,13 +1032,10 @@ export class App {
     switch (document) {
       case 'policy':
         return 'Insurance Policy';
-
       case 'hospital_bill':
         return 'Hospital Bill';
-
       case 'claim_letter':
         return 'Claim Letter';
-
       default:
         return document;
     }
@@ -921,16 +1047,12 @@ export class App {
     switch (status) {
       case 'partially_approved':
         return 'Partially Approved';
-
       case 'approved':
         return 'Approved';
-
       case 'rejected':
         return 'Rejected';
-
       case 'pending':
         return 'Pending';
-
       default:
         return 'Unknown';
     }
