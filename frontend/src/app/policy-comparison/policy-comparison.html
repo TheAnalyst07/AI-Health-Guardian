@@ -1,0 +1,391 @@
+<section class="comparison-container">
+
+  <!-- HEADER -->
+
+  <header class="comparison-header">
+
+    <h2>⚖️ Insurance Policy Comparison</h2>
+
+    <p>
+      Upload two health insurance policies to compare
+      their extracted coverage conditions side by side.
+    </p>
+
+  </header>
+
+
+  <!-- UPLOAD SECTION -->
+
+  <div class="comparison-upload-section">
+
+    <div class="upload-grid">
+
+      <!-- POLICY A -->
+
+      <article class="upload-card">
+
+        <h3>📄 Policy A</h3>
+
+        <p>
+          Select the first insurance policy PDF.
+        </p>
+
+        <label for="comparison-policy-a">
+          Insurance Policy A
+        </label>
+
+        <input
+          id="comparison-policy-a"
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="onPolicyASelected($event)"
+          [disabled]="isComparing()"
+        />
+
+        @if (policyAFile(); as file) {
+
+          <div class="selected-file">
+
+            <strong>Selected:</strong>
+
+            <span>{{ file.name }}</span>
+
+          </div>
+
+        } @else {
+
+          <p class="no-file">
+            No policy selected.
+          </p>
+
+        }
+
+      </article>
+
+
+      <!-- POLICY B -->
+
+      <article class="upload-card">
+
+        <h3>📄 Policy B</h3>
+
+        <p>
+          Select the second insurance policy PDF.
+        </p>
+
+        <label for="comparison-policy-b">
+          Insurance Policy B
+        </label>
+
+        <input
+          id="comparison-policy-b"
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="onPolicyBSelected($event)"
+          [disabled]="isComparing()"
+        />
+
+        @if (policyBFile(); as file) {
+
+          <div class="selected-file">
+
+            <strong>Selected:</strong>
+
+            <span>{{ file.name }}</span>
+
+          </div>
+
+        } @else {
+
+          <p class="no-file">
+            No policy selected.
+          </p>
+
+        }
+
+      </article>
+
+    </div>
+
+
+    <!-- COMPARE BUTTON -->
+
+    <div class="compare-actions">
+
+      <button
+        type="button"
+        class="compare-button"
+        (click)="comparePolicies()"
+        [disabled]="!canCompare()"
+      >
+
+        {{
+          isComparing()
+            ? 'Comparing Policies...'
+            : 'Compare Insurance Policies'
+        }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- ERROR MESSAGE -->
+
+  @if (errorMessage()) {
+
+    <p class="error-message" role="alert">
+      {{ errorMessage() }}
+    </p>
+
+  }
+
+
+  <!-- SUCCESS MESSAGE -->
+
+  @if (successMessage()) {
+
+    <p class="success-message" role="status">
+      {{ successMessage() }}
+    </p>
+
+  }
+
+
+  <!-- COMPARISON RESULTS -->
+
+  @if (result(); as comparison) {
+
+    <section class="comparison-results">
+
+      <h3>📊 Policy Comparison Results</h3>
+
+      <p class="generated-date">
+        Generated:
+        {{ formatGeneratedDate(comparison.generated_at) }}
+      </p>
+
+
+      <!-- FILES COMPARED -->
+
+      <div class="compared-files">
+
+        <div>
+
+          <strong>Policy A:</strong>
+
+          <span>
+            {{ comparison.policy_a_filename }}
+          </span>
+
+        </div>
+
+        <div>
+
+          <strong>Policy B:</strong>
+
+          <span>
+            {{ comparison.policy_b_filename }}
+          </span>
+
+        </div>
+
+      </div>
+
+
+      <!-- SUMMARY CARDS -->
+
+      <div class="comparison-summary-grid">
+
+        <article class="summary-card matched-card">
+
+          <h4>Matching Fields</h4>
+
+          <strong>
+            {{ comparison.matches_count }}
+          </strong>
+
+        </article>
+
+        <article class="summary-card different-card">
+
+          <h4>Different Fields</h4>
+
+          <strong>
+            {{ comparison.differences_count }}
+          </strong>
+
+        </article>
+
+        <article class="summary-card unverified-card">
+
+          <h4>Not Verified</h4>
+
+          <strong>
+            {{ comparison.not_verified_count }}
+          </strong>
+
+        </article>
+
+      </div>
+
+
+      <!-- SIDE-BY-SIDE TABLE -->
+
+      <h3>📋 Detailed Policy Comparison</h3>
+
+      <div class="comparison-table-wrapper">
+
+        <table class="comparison-table">
+
+          <thead>
+
+            <tr>
+
+              <th scope="col">
+                Policy Feature
+              </th>
+
+              <th scope="col">
+                Policy A
+              </th>
+
+              <th scope="col">
+                Policy B
+              </th>
+
+              <th scope="col">
+                Comparison
+              </th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (
+              row of comparison.comparisons;
+              track row.field
+            ) {
+
+              <tr
+                [class.row-matched]="row.status === 'matched'"
+                [class.row-different]="row.status === 'different'"
+                [class.row-unverified]="row.status === 'not_verified'"
+              >
+
+                <!-- FEATURE -->
+
+                <th scope="row">
+                  {{ row.label }}
+                </th>
+
+
+                <!-- POLICY A VALUE -->
+
+                <td>
+
+                  <div class="policy-value">
+
+                    <span>
+                      {{ displayValue(row.policy_a_value) }}
+                    </span>
+
+                    <small class="source-reference">
+                      {{ getSourcePage(row.policy_a_page) }}
+                    </small>
+
+                  </div>
+
+                </td>
+
+
+                <!-- POLICY B VALUE -->
+
+                <td>
+
+                  <div class="policy-value">
+
+                    <span>
+                      {{ displayValue(row.policy_b_value) }}
+                    </span>
+
+                    <small class="source-reference">
+                      {{ getSourcePage(row.policy_b_page) }}
+                    </small>
+
+                  </div>
+
+                </td>
+
+
+                <!-- STATUS -->
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [class.status-matched]="row.status === 'matched'"
+                    [class.status-different]="row.status === 'different'"
+                    [class.status-unverified]="row.status === 'not_verified'"
+                  >
+
+                    {{ getStatusLabel(row.status) }}
+
+                  </span>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+
+      <!-- SUMMARY -->
+
+      <div class="comparison-summary">
+
+        <h3>💡 Comparison Summary</h3>
+
+        <ul>
+
+          @for (
+            item of comparison.summary;
+            track $index
+          ) {
+
+            <li>
+              {{ item }}
+            </li>
+
+          }
+
+        </ul>
+
+      </div>
+
+
+      <!-- DISCLAIMER -->
+
+      <p class="comparison-disclaimer">
+
+        <strong>Important:</strong>
+
+        {{ comparison.disclaimer }}
+
+      </p>
+
+    </section>
+
+  }
+
+</section>

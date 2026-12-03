@@ -1,0 +1,212 @@
+<!-- FLOATING CHATBOT BUTTON -->
+
+<button
+  type="button"
+  class="chatbot-launcher"
+  [class.active]="isOpen()"
+  (click)="toggleChat()"
+  [attr.aria-expanded]="isOpen()"
+  aria-label="Toggle AI Health Guardian chatbot"
+>
+
+  @if (isOpen()) {
+    <span>✕</span>
+  } @else {
+    <span>🤖</span>
+  }
+
+</button>
+
+
+<!-- CHAT WINDOW -->
+
+@if (isOpen()) {
+
+  <section
+    class="chatbot-window"
+    aria-label="AI Health Guardian chatbot"
+  >
+
+    <!-- HEADER -->
+
+    <header class="chatbot-header">
+
+      <div class="chatbot-identity">
+
+        <div class="chatbot-avatar">
+          🤖
+        </div>
+
+        <div>
+
+          <h3>Health Guardian</h3>
+
+          <p>
+            <span class="online-dot"></span>
+            Virtual Assistant
+          </p>
+
+        </div>
+
+      </div>
+
+      <div class="chatbot-header-actions">
+
+        <button
+          type="button"
+          (click)="clearChat()"
+          aria-label="Clear chat"
+          title="Clear chat"
+        >
+          ↻
+        </button>
+
+        <button
+          type="button"
+          (click)="closeChat()"
+          aria-label="Close chat"
+          title="Close chat"
+        >
+          ✕
+        </button>
+
+      </div>
+
+    </header>
+
+
+    <!-- CHAT MESSAGES -->
+
+    <div
+      id="ai-chat-messages"
+      class="chatbot-messages"
+      aria-live="polite"
+    >
+
+      @for (message of messages(); track message.id) {
+
+        <div
+          class="chat-message"
+          [class.user-message]="message.role === 'user'"
+          [class.assistant-message]="message.role === 'assistant'"
+        >
+
+          @if (message.role === 'assistant') {
+
+            <div class="message-avatar">
+              🤖
+            </div>
+
+          }
+
+          <div class="message-content">
+
+            <div class="message-bubble">
+              {{ message.content }}
+            </div>
+
+            <span class="message-time">
+              {{
+                message.timestamp.toLocaleTimeString(
+                  'en-IN',
+                  {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  }
+                )
+              }}
+            </span>
+
+          </div>
+
+        </div>
+
+      }
+
+
+      <!-- TYPING INDICATOR -->
+
+      @if (isTyping()) {
+
+        <div class="chat-message assistant-message">
+
+          <div class="message-avatar">
+            🤖
+          </div>
+
+          <div class="typing-indicator">
+
+            <span></span>
+            <span></span>
+            <span></span>
+
+          </div>
+
+        </div>
+
+      }
+
+    </div>
+
+
+    <!-- QUICK QUESTIONS -->
+
+    <div class="quick-questions">
+
+      @for (
+        item of quickQuestions;
+        track item.label
+      ) {
+
+        <button
+          type="button"
+          (click)="askQuickQuestion(item.question)"
+          [disabled]="isTyping()"
+        >
+          {{ item.label }}
+        </button>
+
+      }
+
+    </div>
+
+
+    <!-- MESSAGE INPUT -->
+
+    <form
+      class="chatbot-input-area"
+      (ngSubmit)="sendMessage()"
+    >
+
+      <input
+        type="text"
+        name="chatMessage"
+        [(ngModel)]="userMessage"
+        placeholder="Ask about insurance..."
+        maxlength="500"
+        autocomplete="off"
+        aria-label="Chat message"
+      />
+
+      <button
+        type="submit"
+        [disabled]="!userMessage.trim() || isTyping()"
+        aria-label="Send message"
+      >
+        ➤
+      </button>
+
+    </form>
+
+
+    <!-- FOOTER -->
+
+    <footer class="chatbot-footer">
+
+      AI Health Guardian • Rule-based assistant
+
+    </footer>
+
+  </section>
+
+}

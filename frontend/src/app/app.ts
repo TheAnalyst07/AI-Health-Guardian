@@ -4,6 +4,8 @@ import { ClaimAppeal } from './claim-appeal/claim-appeal';
 
 import { ClaimReadiness } from './claim-readiness/claim-readiness';
 import { Report } from './services/report';
+import { PolicyComparison } from './policy-comparison/policy-comparison';
+import { AiChatbot } from './ai-chatbot/ai-chatbot';
 
 // =====================================================
 // POLICY TYPES
@@ -223,7 +225,12 @@ interface CombinedClaimResponse {
 
 @Component({
   selector: 'app-root',
-  imports: [ClaimReadiness, ClaimAppeal],
+  imports: [
+  ClaimReadiness,
+  ClaimAppeal,
+  PolicyComparison,
+  AiChatbot
+],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

@@ -1,1 +1,974 @@
-/* You can add global styles to this file, and also import other style files */
+/* ============================================================
+   AI HEALTH GUARDIAN
+   NEURAL HEALTHCARE UI - GLOBAL DESIGN SYSTEM
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  --navy-950: #030817;
+  --navy-900: #071329;
+  --navy-800: #102345;
+
+  --blue-600: #2563eb;
+  --blue-500: #3b82f6;
+  --cyan-500: #06b6d4;
+  --teal-500: #14b8a6;
+  --violet-500: #8b5cf6;
+
+  --surface: #ffffff;
+  --surface-soft: #f5f9ff;
+  --surface-blue: #eef6ff;
+
+  --text-main: #142443;
+  --text-muted: #52647d;
+
+  --border: #dce7f5;
+
+  --shadow:
+    0 20px 60px rgba(2, 8, 23, 0.18);
+
+  --shadow-hover:
+    0 30px 75px rgba(2, 8, 23, 0.25);
+}
+
+
+/* ============================================================
+   GLOBAL RESET
+   ============================================================ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+
+  font-family:
+    "Segoe UI",
+    Inter,
+    Arial,
+    sans-serif;
+
+  color: var(--text-main);
+
+  background:
+    radial-gradient(
+      ellipse at 10% 12%,
+      rgba(37, 99, 235, 0.24),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 92% 30%,
+      rgba(139, 92, 246, 0.18),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 45% 90%,
+      rgba(6, 182, 212, 0.16),
+      transparent 45%
+    ),
+    linear-gradient(
+      145deg,
+      #030817,
+      #0a1b36,
+      #102345,
+      #030817
+    );
+
+  background-size: 180% 180%;
+
+  animation: neuralBackground 24s ease-in-out infinite;
+}
+
+@keyframes neuralBackground {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+
+/* ============================================================
+   ANIMATED BACKGROUND LIGHTS
+   ============================================================ */
+
+body::before,
+body::after {
+  content: "";
+
+  position: fixed;
+
+  width: 480px;
+  height: 480px;
+
+  border-radius: 50%;
+
+  pointer-events: none;
+
+  z-index: 0;
+
+  filter: blur(90px);
+
+  opacity: 0.32;
+}
+
+body::before {
+  top: 8%;
+  left: -180px;
+
+  background: #2563eb;
+
+  animation: floatingLightOne 20s ease-in-out infinite alternate;
+}
+
+body::after {
+  bottom: -160px;
+  right: -140px;
+
+  background: #7c3aed;
+
+  animation: floatingLightTwo 25s ease-in-out infinite alternate;
+}
+
+@keyframes floatingLightOne {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+
+  to {
+    transform: translate(180px, 220px) scale(1.2);
+  }
+}
+
+@keyframes floatingLightTwo {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+
+  to {
+    transform: translate(-200px, -180px) scale(1.25);
+  }
+}
+
+
+/* ============================================================
+   MAIN APPLICATION LAYOUT
+   ============================================================ */
+
+app-root {
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+
+main.container {
+  width: min(94%, 1480px) !important;
+  max-width: 1480px !important;
+
+  margin: 0 auto !important;
+
+  padding: 36px 20px 100px !important;
+
+  background: transparent !important;
+}
+
+
+/* ============================================================
+   PREMIUM AI HERO
+   ============================================================ */
+
+main.container > header.page-header {
+  position: relative;
+
+  isolation: isolate;
+
+  width: 100%;
+
+  min-height: 300px;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 16px;
+
+  padding: 48px 30px !important;
+
+  margin-bottom: 42px !important;
+
+  overflow: hidden;
+
+  text-align: center;
+
+  border-radius: 28px;
+
+  border: 1px solid rgba(125, 211, 252, 0.28);
+
+  background:
+    radial-gradient(
+      circle at 20% 20%,
+      rgba(56, 189, 248, 0.22),
+      transparent 36%
+    ),
+    radial-gradient(
+      circle at 85% 80%,
+      rgba(167, 139, 250, 0.24),
+      transparent 38%
+    ),
+    linear-gradient(
+      125deg,
+      #10245a,
+      #1746a2,
+      #087f9c,
+      #15377c
+    ) !important;
+
+  background-size: 220% 220% !important;
+
+  animation: heroColorFlow 13s ease-in-out infinite;
+
+  box-shadow:
+    0 25px 70px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+@keyframes heroColorFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+
+/* ============================================================
+   HERO GLOWING ORBS
+   ============================================================ */
+
+main.container > header.page-header::before {
+  content: "";
+
+  position: absolute;
+
+  width: 350px;
+  height: 350px;
+
+  top: -190px;
+  right: -100px;
+
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(103, 232, 249, 0.45),
+      transparent 70%
+    );
+
+  animation: heroOrb 9s ease-in-out infinite alternate;
+
+  pointer-events: none;
+}
+
+main.container > header.page-header::after {
+  content: "";
+
+  position: absolute;
+
+  width: 300px;
+  height: 300px;
+
+  bottom: -180px;
+  left: -80px;
+
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(196, 181, 253, 0.38),
+      transparent 70%
+    );
+
+  animation: heroOrb 12s ease-in-out infinite alternate-reverse;
+
+  pointer-events: none;
+}
+
+@keyframes heroOrb {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+
+  to {
+    transform: translate(-35px, 35px) scale(1.2);
+  }
+}
+
+
+/* ============================================================
+   FIX HEADER TEXT VISIBILITY
+   ============================================================ */
+
+html body app-root main.container > header.page-header h1 {
+  position: relative;
+  z-index: 2;
+
+  margin: 0 !important;
+
+  padding: 0 !important;
+
+  color: #ffffff !important;
+
+  -webkit-text-fill-color: #ffffff !important;
+
+  background: none !important;
+
+  font-size: clamp(32px, 4vw, 52px) !important;
+
+  font-weight: 800 !important;
+
+  line-height: 1.25 !important;
+
+  letter-spacing: -1px;
+
+  text-shadow:
+    0 3px 20px rgba(0, 0, 0, 0.25);
+}
+
+html body app-root main.container > header.page-header p {
+  position: relative;
+  z-index: 2;
+
+  margin: 0 !important;
+
+  color: #e8f7ff !important;
+
+  -webkit-text-fill-color: #e8f7ff !important;
+
+  font-size: 17px !important;
+
+  font-weight: 400;
+
+  line-height: 1.7;
+
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.16);
+}
+
+
+/* ============================================================
+   BACKEND STATUS
+   ============================================================ */
+
+main.container > header.page-header .backend-status {
+  position: relative;
+  z-index: 2;
+
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 12px;
+
+  margin-top: 8px !important;
+
+  padding: 12px 24px !important;
+
+  border-radius: 50px !important;
+
+  color: #dcfce7 !important;
+
+  background:
+    rgba(4, 35, 49, 0.5) !important;
+
+  border:
+    1px solid rgba(110, 231, 183, 0.45) !important;
+
+  backdrop-filter: blur(16px);
+
+  font-weight: 700;
+
+  box-shadow:
+    0 0 25px rgba(20, 184, 166, 0.16);
+}
+
+main.container > header.page-header .backend-status::before {
+  content: "";
+
+  width: 10px;
+  height: 10px;
+
+  border-radius: 50%;
+
+  background: #4ade80;
+
+  box-shadow:
+    0 0 15px rgba(74, 222, 128, 0.9);
+
+  animation: healthyPulse 2s infinite;
+}
+
+main.container > header.page-header
+.backend-status.backend-error {
+  color: #ffe4e6 !important;
+  border-color: rgba(251, 113, 133, 0.55) !important;
+}
+
+main.container > header.page-header
+.backend-status.backend-error::before {
+  background: #fb7185;
+  box-shadow: 0 0 15px rgba(251, 113, 133, 0.8);
+}
+
+@keyframes healthyPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.55;
+    transform: scale(1.25);
+  }
+}
+
+
+/* ============================================================
+   MODULE ENTRANCE ANIMATION
+   ============================================================ */
+
+@keyframes moduleReveal {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+main.container > section,
+main.container > app-claim-readiness,
+main.container > app-claim-appeal,
+main.container > app-policy-comparison {
+  display: block;
+
+  animation: moduleReveal 0.7s ease both;
+}
+
+main.container > section:nth-of-type(2) {
+  animation-delay: 0.08s;
+}
+
+main.container > section:nth-of-type(3) {
+  animation-delay: 0.16s;
+}
+
+main.container > section:nth-of-type(4) {
+  animation-delay: 0.24s;
+}
+
+
+/* ============================================================
+   MAIN DASHBOARD CARDS
+   ============================================================ */
+
+main.container > section,
+main.container app-claim-readiness .readiness-container,
+main.container app-claim-appeal .appeal-container,
+main.container app-policy-comparison .comparison-container {
+  position: relative;
+
+  background:
+    linear-gradient(
+      145deg,
+      #ffffff,
+      #f8fbff
+    ) !important;
+
+  border:
+    1px solid rgba(191, 219, 254, 0.65) !important;
+
+  border-radius: 22px !important;
+
+  box-shadow:
+    0 18px 55px rgba(2, 8, 23, 0.18) !important;
+
+  color: var(--text-main) !important;
+
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+main.container > section {
+  margin-bottom: 30px !important;
+}
+
+main.container > section:hover,
+main.container app-claim-readiness .readiness-container:hover,
+main.container app-claim-appeal .appeal-container:hover,
+main.container app-policy-comparison .comparison-container:hover {
+  transform: translateY(-3px);
+
+  border-color: rgba(56, 189, 248, 0.65) !important;
+
+  box-shadow:
+    0 28px 75px rgba(2, 8, 23, 0.25) !important;
+}
+
+
+/* ============================================================
+   MODULE ACCENT BORDERS
+   ============================================================ */
+
+main.container > section.upload-card {
+  border-left: 5px solid #3b82f6 !important;
+}
+
+main.container > section.hospital-upload {
+  border-left-color: #06b6d4 !important;
+}
+
+main.container > section.claim-upload {
+  border-left-color: #8b5cf6 !important;
+}
+
+main.container > section.combined-upload {
+  border-left-color: #14b8a6 !important;
+}
+
+main.container app-claim-appeal .appeal-container {
+  border-top: 5px solid #8b5cf6 !important;
+}
+
+main.container app-policy-comparison .comparison-container {
+  border-top: 5px solid #06b6d4 !important;
+}
+
+
+/* ============================================================
+   READABLE MODULE HEADINGS
+   ============================================================ */
+
+main.container > section h2,
+main.container app-claim-readiness h2,
+main.container app-claim-appeal h2,
+main.container app-policy-comparison h2 {
+  color: #1d4ed8 !important;
+
+  -webkit-text-fill-color: #1d4ed8 !important;
+
+  font-weight: 800 !important;
+
+  line-height: 1.35;
+
+  letter-spacing: -0.5px;
+}
+
+main.container > section h3,
+main.container app-claim-readiness h3,
+main.container app-claim-appeal h3,
+main.container app-policy-comparison h3 {
+  color: #155e75 !important;
+
+  font-weight: 750 !important;
+
+  line-height: 1.4;
+}
+
+main.container > section h4,
+main.container app-claim-readiness h4,
+main.container app-claim-appeal h4,
+main.container app-policy-comparison h4 {
+  color: #334155;
+
+  font-weight: 700;
+}
+
+
+/* ============================================================
+   DESCRIPTION TEXT
+   ============================================================ */
+
+main.container section p,
+main.container app-claim-readiness p,
+main.container app-claim-appeal p,
+main.container app-policy-comparison p {
+  line-height: 1.7;
+}
+
+main.container .section-description,
+main.container .section-note,
+main.container .disclaimer {
+  color: #52647d;
+}
+
+
+/* ============================================================
+   FORM INPUTS
+   ============================================================ */
+
+main.container input:not([type="checkbox"]),
+main.container select,
+main.container textarea {
+  font-family: inherit;
+
+  border-radius: 10px;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+main.container input:focus,
+main.container select:focus,
+main.container textarea:focus {
+  outline: none;
+
+  border-color: #3b82f6;
+
+  box-shadow:
+    0 0 0 4px rgba(59, 130, 246, 0.13);
+}
+
+main.container input[type="file"] {
+  max-width: 100%;
+
+  padding: 12px;
+
+  background: #f0f7ff;
+
+  border: 1px dashed #93c5fd;
+
+  cursor: pointer;
+}
+
+main.container input[type="file"]::file-selector-button {
+  padding: 10px 16px;
+
+  margin-right: 12px;
+
+  background: #dbeafe;
+
+  color: #1d4ed8;
+
+  border: none;
+  border-radius: 8px;
+
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+
+/* ============================================================
+   ANIMATED BUTTONS
+   ============================================================ */
+
+main.container button {
+  font-family: inherit;
+
+  border-radius: 10px;
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+}
+
+main.container button:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+
+main.container button:not(:disabled):active {
+  transform: translateY(0);
+}
+
+main.container button:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 3px;
+}
+
+main.container button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+main.container > section.upload-card > button,
+main.container .primary-button,
+main.container .compare-button,
+main.container .report-download-section button {
+  color: white !important;
+
+  background:
+    linear-gradient(
+      120deg,
+      #2563eb,
+      #0891b2,
+      #7c3aed
+    ) !important;
+
+  background-size: 220% 220% !important;
+
+  border: none;
+
+  box-shadow:
+    0 8px 22px rgba(37, 99, 235, 0.22);
+
+  animation: buttonGradient 8s ease-in-out infinite;
+}
+
+@keyframes buttonGradient {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+main.container > section.upload-card > button:not(:disabled):hover,
+main.container .primary-button:not(:disabled):hover,
+main.container .compare-button:not(:disabled):hover,
+main.container .report-download-section button:not(:disabled):hover {
+  box-shadow:
+    0 12px 30px rgba(37, 99, 235, 0.35);
+
+  filter: brightness(1.08);
+}
+
+
+/* ============================================================
+   SUMMARY CARDS
+   ============================================================ */
+
+main.container .summary-card,
+main.container .policy-card,
+main.container .combined-stat {
+  border-radius: 16px;
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+main.container .summary-card:hover,
+main.container .policy-card:hover,
+main.container .combined-stat:hover {
+  transform: translateY(-4px);
+
+  box-shadow:
+    0 15px 35px rgba(15, 23, 42, 0.13);
+}
+
+
+/* ============================================================
+   TABLE DESIGN
+   ============================================================ */
+
+main.container table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+main.container table th,
+main.container table td {
+  padding: 15px;
+  line-height: 1.6;
+}
+
+main.container table tbody tr {
+  transition: background-color 0.2s ease;
+}
+
+main.container table tbody tr:hover {
+  background-color: rgba(219, 234, 254, 0.35);
+}
+
+main.container .comparison-table-wrapper,
+main.container .table-wrapper {
+  overflow-x: auto;
+
+  border-radius: 14px;
+
+  box-shadow:
+    0 5px 20px rgba(15, 23, 42, 0.06);
+}
+
+main.container .comparison-table thead {
+  background: #1e40af;
+}
+
+main.container .comparison-table thead th {
+  color: #ffffff !important;
+
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+
+/* ============================================================
+   STATUS BADGES
+   ============================================================ */
+
+main.container .status-badge,
+main.container .combined-status,
+main.container .claim-status {
+  border-radius: 30px;
+
+  font-weight: 700;
+}
+
+
+/* ============================================================
+   LETTER PREVIEW
+   ============================================================ */
+
+main.container .letter-card {
+  background: #ffffff;
+
+  border: 1px solid #dbe7f5;
+  border-radius: 16px;
+
+  box-shadow:
+    0 8px 25px rgba(15, 23, 42, 0.07);
+}
+
+main.container .letter-content {
+  color: #334155;
+
+  line-height: 1.8;
+
+  white-space: pre-wrap;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* ============================================================
+   SUCCESS AND ERROR MESSAGES
+   ============================================================ */
+
+main.container .success-message {
+  background: #ecfdf5;
+
+  color: #065f46;
+
+  border-left: 4px solid #10b981;
+
+  border-radius: 10px;
+}
+
+main.container .error-message {
+  background: #fef2f2;
+
+  color: #991b1b;
+
+  border-left: 4px solid #ef4444;
+
+  border-radius: 10px;
+}
+
+
+/* ============================================================
+   DISCLAIMER
+   ============================================================ */
+
+main.container .comparison-disclaimer,
+main.container .appeal-disclaimer,
+main.container .bill-warning {
+  background: #fff7ed;
+
+  color: #9a3412;
+
+  border: 1px solid #fed7aa;
+
+  border-radius: 12px;
+
+  line-height: 1.8;
+}
+
+
+/* ============================================================
+   RESPONSIVE DESIGN
+   ============================================================ */
+
+@media (max-width: 768px) {
+  main.container {
+    width: 100% !important;
+
+    padding: 18px 12px 60px !important;
+  }
+
+  main.container > header.page-header {
+    min-height: 250px;
+
+    padding: 35px 20px !important;
+
+    border-radius: 18px;
+  }
+
+  main.container > header.page-header h1 {
+    font-size: 30px !important;
+  }
+
+  main.container .comparison-table-wrapper,
+  main.container .table-wrapper {
+    overflow-x: auto;
+  }
+
+  main.container button {
+    max-width: 100%;
+  }
+}
+
+
+/* ============================================================
+   ACCESSIBILITY
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+
+    transition-duration: 0.01ms !important;
+
+    scroll-behavior: auto !important;
+  }
+}
