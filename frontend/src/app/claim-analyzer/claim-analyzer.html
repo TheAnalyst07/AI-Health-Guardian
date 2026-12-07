@@ -1,0 +1,748 @@
+<div class="claim-page">
+
+  <main class="claim-container">
+
+    <!-- NAVIGATION -->
+
+    <nav class="page-navigation" aria-label="Page navigation">
+
+      <a routerLink="/dashboard" class="back-link">
+        ← Back to Dashboard
+      </a>
+
+      <span class="page-category">
+        ✦ CLAIM INTELLIGENCE
+      </span>
+
+    </nav>
+
+
+    <!-- ANIMATED HERO -->
+
+    <header class="claim-hero">
+
+      <div class="hero-content">
+
+        <span class="hero-badge">
+          ✦ AI HEALTH GUARDIAN
+        </span>
+
+        <h1>
+          Insurance Claim
+          <span>Analyzer</span>
+        </h1>
+
+        <p>
+          Understand insurance claim decisions, review
+          financial deductions, identify missing documents,
+          and prepare questions for your insurer.
+        </p>
+
+        <div class="hero-highlights">
+
+          <span>✓ Claim Analysis</span>
+          <span>✓ Financial Verification</span>
+          <span>✓ Deduction Review</span>
+
+        </div>
+
+      </div>
+
+      <div class="hero-decoration" aria-hidden="true">
+
+        <div class="hero-ring ring-one"></div>
+        <div class="hero-ring ring-two"></div>
+
+        <div class="hero-core">
+          💰
+        </div>
+
+      </div>
+
+    </header>
+
+
+    <!-- UPLOAD SECTION -->
+
+    <section class="upload-section">
+
+      <div class="section-heading">
+
+        <div class="section-icon">📤</div>
+
+        <div>
+          <h2>Upload Claim Document</h2>
+
+          <p>
+            Select your claim settlement or rejection letter.
+          </p>
+        </div>
+
+      </div>
+
+
+      <div class="upload-area">
+
+        <div class="upload-icon">📁</div>
+
+        <h3>Select Claim Letter PDF</h3>
+
+        <p>
+          Supported format: PDF | Maximum file size: 10 MB
+        </p>
+
+        <input
+          id="claim-file"
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="onClaimFileSelected($event)"
+          [disabled]="isAnalyzingClaim() || isDownloadingClaimReport()"
+          aria-label="Select insurance claim PDF"
+        />
+
+        @if (selectedClaimFile(); as file) {
+
+          <div class="selected-file">
+            <span>✅</span>
+            <span>{{ file.name }}</span>
+          </div>
+
+        }
+
+      </div>
+
+
+      <!-- ACTION BUTTONS -->
+
+      <div class="upload-actions">
+
+        <button
+          type="button"
+          class="primary-button"
+          (click)="analyzeClaim()"
+          [disabled]="
+            !selectedClaimFile() ||
+            isAnalyzingClaim() ||
+            isDownloadingClaimReport()
+          "
+        >
+
+          @if (isAnalyzingClaim()) {
+
+            <span class="button-spinner"></span>
+            Analyzing Claim...
+
+          } @else {
+
+            ✨ Analyze My Claim
+
+          }
+
+        </button>
+
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="resetAnalysis()"
+          [disabled]="
+            isAnalyzingClaim() ||
+            isDownloadingClaimReport()
+          "
+        >
+          Reset
+        </button>
+
+      </div>
+
+
+      <!-- MESSAGES -->
+
+      @if (claimMessage()) {
+
+        <p class="success-message" role="status">
+          {{ claimMessage() }}
+        </p>
+
+      }
+
+      @if (claimError()) {
+
+        <p class="error-message" role="alert">
+          {{ claimError() }}
+        </p>
+
+      }
+
+    </section>
+
+
+    <!-- ANALYSIS RESULTS -->
+
+    @if (claimData(); as claim) {
+
+      <section class="results-section">
+
+        <!-- RESULTS HEADER -->
+
+        <div class="results-header">
+
+          <div>
+
+            <span class="section-eyebrow">
+              ✦ ANALYSIS COMPLETED
+            </span>
+
+            <h2>Insurance Claim Analysis</h2>
+
+            <p>
+              Review the extracted claim information
+              and financial findings.
+            </p>
+
+            @if (analyzedFilename()) {
+
+              <span class="analyzed-file">
+                📄 {{ analyzedFilename() }}
+              </span>
+
+            }
+
+          </div>
+
+          <span class="result-badge">
+            ✅ Processed
+          </span>
+
+        </div>
+
+
+        <!-- DISCLAIMER -->
+
+        <p class="disclaimer">
+          This analysis explains information extracted from
+          the insurer's decision letter. It does not establish
+          whether a deduction or rejection is justified.
+          Verify the findings against the original documents.
+        </p>
+
+
+        <!-- PDF DOWNLOAD -->
+
+        <div class="download-panel">
+
+          <div class="download-information">
+
+            <div class="download-icon">📄</div>
+
+            <div>
+
+              <h3>Insurance Claim Report</h3>
+
+              <p>
+                Download your claim analysis as a PDF.
+              </p>
+
+            </div>
+
+          </div>
+
+          <button
+            type="button"
+            class="primary-button"
+            (click)="downloadInsuranceClaimReport()"
+            [disabled]="
+              isDownloadingClaimReport() ||
+              isAnalyzingClaim()
+            "
+          >
+
+            {{
+              isDownloadingClaimReport()
+                ? 'Generating PDF...'
+                : 'Download PDF Report'
+            }}
+
+          </button>
+
+        </div>
+
+
+        @if (claimReportError()) {
+
+          <p class="error-message" role="alert">
+            {{ claimReportError() }}
+          </p>
+
+        }
+
+
+        <!-- CLAIM INFORMATION -->
+
+        <div class="claim-information-card">
+
+          <div class="claim-header">
+
+            <div class="section-heading">
+
+              <div class="section-icon">📄</div>
+
+              <div>
+                <h2>Claim Information</h2>
+
+                <p>
+                  Details extracted from the insurer's letter.
+                </p>
+              </div>
+
+            </div>
+
+
+            <span
+              class="claim-status"
+              [class.claim-approved]="
+                claim.normalized_claim_status === 'approved'
+              "
+              [class.claim-partial]="
+                claim.normalized_claim_status === 'partially_approved'
+              "
+              [class.claim-rejected]="
+                claim.normalized_claim_status === 'rejected'
+              "
+            >
+              {{ getClaimStatusLabel() }}
+            </span>
+
+          </div>
+
+
+          <div class="details-grid">
+
+            @for (
+              field of claimFields();
+              track field.label
+            ) {
+
+              <div class="detail-item">
+
+                <span class="detail-label">
+                  {{ field.label }}
+                </span>
+
+                <strong>
+                  {{ displayValue(field.data.value) }}
+                </strong>
+
+                @if (field.data.page !== null) {
+
+                  <span class="page-reference">
+                    {{ getSourceLabel(field.data.page) }}
+                  </span>
+
+                }
+
+              </div>
+
+            }
+
+          </div>
+
+        </div>
+
+
+        <!-- FINANCIAL SUMMARY -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">💰</div>
+
+          <div>
+
+            <h2>Claim Financial Summary</h2>
+
+            <p>
+              Overview of claimed, approved, and deducted amounts.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="summary-grid">
+
+          <article class="summary-card">
+
+            <span class="summary-icon">💵</span>
+
+            <h3>Claimed Amount</h3>
+
+            <p>
+              {{
+                formatCurrency(
+                  claim.financial_summary.claimed_amount
+                )
+              }}
+            </p>
+
+          </article>
+
+
+          <article class="summary-card">
+
+            <span class="summary-icon">✅</span>
+
+            <h3>Approved Amount</h3>
+
+            <p>
+              {{
+                formatCurrency(
+                  claim.financial_summary.approved_amount
+                )
+              }}
+            </p>
+
+          </article>
+
+
+          <article class="summary-card">
+
+            <span class="summary-icon">📉</span>
+
+            <h3>Stated Deductions</h3>
+
+            <p>
+              {{
+                formatCurrency(
+                  claim.financial_summary.stated_deduction
+                )
+              }}
+            </p>
+
+          </article>
+
+
+          <article
+            class="summary-card"
+            [class.alert-card]="hasClaimReconciliationIssue()"
+          >
+
+            <span class="summary-icon">⚖️</span>
+
+            <h3>Reconciliation Difference</h3>
+
+            <p>
+              {{
+                formatCurrency(
+                  claim.financial_summary.reconciliation_difference
+                )
+              }}
+            </p>
+
+          </article>
+
+        </div>
+
+
+        <!-- FINANCIAL RECONCILIATION -->
+
+        <div
+          class="reconciliation-banner"
+          [class.warning-banner]="hasClaimReconciliationIssue()"
+          [class.success-banner]="
+            getReconciliationStatus() === 'Reconciled'
+          "
+          [class.neutral-banner]="
+            getReconciliationStatus() === 'Incomplete'
+          "
+        >
+
+          @if (hasClaimReconciliationIssue()) {
+
+            <strong>
+              ⚠️ Financial Discrepancy Detected
+            </strong>
+
+            <p>
+              The claim figures or deduction breakdown
+              do not reconcile. Request clarification
+              from the insurer.
+            </p>
+
+          } @else if (
+            getReconciliationStatus() === 'Reconciled'
+          ) {
+
+            <strong>
+              ✅ Financial Amounts Reconcile
+            </strong>
+
+            <p>
+              The stated deductions match the calculated
+              claim difference and itemized deduction total.
+            </p>
+
+          } @else {
+
+            <strong>
+              Financial Reconciliation Incomplete
+            </strong>
+
+            <p>
+              Some financial amounts are unavailable.
+              Review the original claim letter.
+            </p>
+
+          }
+
+        </div>
+
+
+        <!-- DEDUCTION BREAKDOWN -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">📋</div>
+
+          <div>
+            <h2>Deduction Breakdown</h2>
+
+            <p>
+              Itemized deductions identified in the claim letter.
+            </p>
+          </div>
+
+        </div>
+
+
+        @if (claim.deductions.length > 0) {
+
+          <div class="table-wrapper">
+
+            <table class="deduction-table">
+
+              <thead>
+
+                <tr>
+                  <th scope="col">Deduction Reason</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Source</th>
+                </tr>
+
+              </thead>
+
+              <tbody>
+
+                @for (
+                  deduction of claim.deductions;
+                  track $index
+                ) {
+
+                  <tr>
+
+                    <td>{{ deduction.reason }}</td>
+
+                    <td class="amount-cell">
+                      {{ formatCurrency(deduction.amount) }}
+                    </td>
+
+                    <td>
+                      Page {{ deduction.page }}
+                    </td>
+
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No itemized deduction breakdown was detected.
+          </p>
+
+        }
+
+
+        <!-- REQUESTED DOCUMENTS -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">📂</div>
+
+          <div>
+            <h2>Documents Requested by Insurer</h2>
+
+            <p>
+              Documents mentioned in the insurer's decision letter.
+            </p>
+          </div>
+
+        </div>
+
+
+        @if (claim.requested_documents.length > 0) {
+
+          <div class="condition-list">
+
+            @for (
+              document of claim.requested_documents;
+              track $index
+            ) {
+
+              <article class="condition-card document-card">
+
+                <h3>{{ document.document }}</h3>
+
+                <p>
+                  The insurer's letter requests this document.
+                  Confirm whether it is still outstanding.
+                </p>
+
+                <span class="page-reference">
+                  Source: Page {{ document.page }}
+                </span>
+
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No document requests were detected in the letter.
+          </p>
+
+        }
+
+
+        <!-- REVIEW WARNINGS -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">⚠️</div>
+
+          <div>
+            <h2>Claim Review Warnings</h2>
+
+            <p>
+              Findings that may require further verification.
+            </p>
+          </div>
+
+        </div>
+
+
+        @if (claim.warnings.length > 0) {
+
+          <div class="condition-list">
+
+            @for (
+              warning of claim.warnings;
+              track $index
+            ) {
+
+              <article class="condition-card warning-card">
+                <p>{{ warning }}</p>
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No warnings were generated by the current checks.
+            This does not confirm that the insurer's decision is correct.
+          </p>
+
+        }
+
+
+        <!-- CLARIFICATION QUESTIONS -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">💬</div>
+
+          <div>
+            <h2>Questions to Ask Your Insurer</h2>
+
+            <p>
+              Suggested questions based on the extracted information.
+            </p>
+          </div>
+
+        </div>
+
+
+        @if (claim.clarification_questions.length > 0) {
+
+          <ol class="clarification-list">
+
+            @for (
+              question of claim.clarification_questions;
+              track $index
+            ) {
+
+              <li>{{ question }}</li>
+
+            }
+
+          </ol>
+
+        } @else {
+
+          <p class="empty-state">
+            No specific clarification questions were generated.
+          </p>
+
+        }
+
+
+        <!-- FINAL WARNING -->
+
+        <div class="final-warning">
+
+          <strong>
+            ⚠️ Important Information
+          </strong>
+
+          <p>
+            Claim deductions are not automatically incorrect.
+            Review the original policy and settlement letter,
+            and confirm disputed amounts with the insurer.
+          </p>
+
+        </div>
+
+      </section>
+
+    }
+
+
+    <!-- FOOTER -->
+
+    <footer class="claim-footer">
+
+      <a routerLink="/dashboard">
+        ← Return to Dashboard
+      </a>
+
+      <span>
+        AI Health Guardian | Claim Intelligence
+      </span>
+
+    </footer>
+
+  </main>
+
+</div>

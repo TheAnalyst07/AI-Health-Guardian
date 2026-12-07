@@ -1,0 +1,336 @@
+<div class="dashboard-page">
+
+  <!-- ================================================
+       ANIMATED BACKGROUND
+  ================================================= -->
+
+  <div class="dashboard-background" aria-hidden="true">
+
+    <div class="background-grid"></div>
+
+    <div class="glow-orb orb-blue"></div>
+
+    <div class="glow-orb orb-purple"></div>
+
+    <div class="glow-orb orb-cyan"></div>
+
+  </div>
+
+
+  <!-- ================================================
+       MAIN DASHBOARD
+  ================================================= -->
+
+  <main class="dashboard-container">
+
+
+    <!-- ================================================
+         HERO SECTION
+    ================================================= -->
+
+    <section class="dashboard-hero">
+
+      <div class="hero-content">
+
+        <div class="hero-badge">
+
+          <span class="badge-star">✦</span>
+
+          INTELLIGENT HEALTHCARE PLATFORM
+
+        </div>
+
+
+        <h1>
+
+          Your Health Insurance.
+
+          <span>
+            Smarter With AI.
+          </span>
+
+        </h1>
+
+
+        <p class="hero-description">
+
+          Understand insurance policies, review hospital bills,
+          analyze claim decisions, and prepare supporting documents
+          with AI Health Guardian.
+
+        </p>
+
+
+        <!-- BACKEND STATUS -->
+
+        <div
+          class="system-status"
+          [class.status-online]="backendStatus() === 'healthy'"
+          [class.status-offline]="backendStatus() === 'unavailable'"
+        >
+
+          <span class="status-dot"></span>
+
+          {{ getBackendStatusLabel() }}
+
+        </div>
+
+
+        <!-- HERO ACTION -->
+
+        <div class="hero-actions">
+
+          <a
+            href="#ai-tools"
+            class="hero-primary-button"
+          >
+
+            Explore AI Workspace
+
+            <span>↗</span>
+
+          </a>
+
+        </div>
+
+
+        <div class="hero-trust-note">
+
+          <span>✦</span>
+
+          Evidence-aware insurance assistance
+
+          <span class="separator">•</span>
+
+          Review original documents before making decisions
+
+        </div>
+
+      </div>
+
+
+      <!-- DECORATIVE ELEMENTS -->
+
+      <div class="hero-decoration" aria-hidden="true">
+
+        <div class="decoration-ring ring-one"></div>
+
+        <div class="decoration-ring ring-two"></div>
+
+        <div class="decoration-ring ring-three"></div>
+
+        <div class="hero-core">
+
+          <span>✦</span>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- ================================================
+         WORKSPACE INTRODUCTION
+    ================================================= -->
+
+    <section
+      id="ai-tools"
+      class="workspace-section"
+    >
+
+      <div class="workspace-heading">
+
+        <span class="section-eyebrow">
+
+          ✦ YOUR INTELLIGENT WORKSPACE
+
+        </span>
+
+
+        <h2>
+
+          Explore Powerful
+
+          <span>Insurance Tools</span>
+
+        </h2>
+
+
+        <p>
+
+          Choose a tool to begin. Each feature opens
+          in its own dedicated workspace.
+
+        </p>
+
+      </div>
+
+
+      <!-- ================================================
+           FEATURE CARDS
+      ================================================= -->
+
+      <div class="feature-grid">
+
+        @for (
+          feature of features;
+          track feature.id
+        ) {
+
+          <a
+            class="feature-card"
+            [class.featured-card]="feature.id === 7"
+            [class.card-blue]="feature.color === 'blue'"
+            [class.card-cyan]="feature.color === 'cyan'"
+            [class.card-purple]="feature.color === 'purple'"
+            [class.card-teal]="feature.color === 'teal'"
+            [class.card-orange]="feature.color === 'orange'"
+            [class.card-pink]="feature.color === 'pink'"
+            [class.card-indigo]="feature.color === 'indigo'"
+            [routerLink]="feature.route"
+          >
+
+            <div class="card-glow"></div>
+
+
+            <!-- CARD TOP -->
+
+            <div class="feature-card-top">
+
+              <div class="feature-icon">
+
+                {{ feature.icon }}
+
+              </div>
+
+              <span class="feature-arrow">
+
+                ↗
+
+              </span>
+
+            </div>
+
+
+            <!-- CATEGORY -->
+
+            <span class="feature-category">
+
+              {{ feature.category }}
+
+            </span>
+
+
+            <!-- TITLE -->
+
+            <h3>
+
+              {{ feature.title }}
+
+            </h3>
+
+
+            <!-- DESCRIPTION -->
+
+            <p>
+
+              {{ feature.description }}
+
+            </p>
+
+
+            <!-- CARD FOOTER -->
+
+            <div class="feature-footer">
+
+              <span class="feature-badge">
+
+                {{ feature.badge }}
+
+              </span>
+
+              <span class="feature-action">
+
+                Open Workspace
+
+                <span>→</span>
+
+              </span>
+
+            </div>
+
+          </a>
+
+        }
+
+      </div>
+
+    </section>
+
+
+    <!-- ================================================
+         INFORMATION SECTION
+    ================================================= -->
+
+    <section class="dashboard-info">
+
+      <div class="info-icon">
+
+        ✨
+
+      </div>
+
+      <div class="info-content">
+
+        <h3>
+
+          Understand Your Insurance Documents
+
+        </h3>
+
+        <p>
+
+          AI Health Guardian helps identify information
+          requiring review. Automated results do not
+          establish claim eligibility, confirm coverage,
+          or replace decisions made by insurers.
+
+        </p>
+
+      </div>
+
+    </section>
+
+
+    <!-- ================================================
+         FOOTER
+    ================================================= -->
+
+    <footer class="dashboard-footer">
+
+      <div class="footer-brand">
+
+        <span>✦</span>
+
+        AI Health Guardian
+
+      </div>
+
+      <p>
+
+        Intelligent Health Insurance Assistance
+
+      </p>
+
+      <span class="footer-version">
+
+        AI Health Guardian v3.5
+
+      </span>
+
+    </footer>
+
+  </main>
+
+</div>

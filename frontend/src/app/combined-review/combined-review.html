@@ -1,0 +1,1001 @@
+<div class="combined-page">
+
+  <main class="combined-container">
+
+    <!-- NAVIGATION -->
+
+    <nav class="page-navigation" aria-label="Page navigation">
+
+      <a routerLink="/dashboard" class="back-link">
+        ← Back to Dashboard
+      </a>
+
+      <span class="page-category">
+        ✦ MULTI-DOCUMENT INTELLIGENCE
+      </span>
+
+    </nav>
+
+
+    <!-- ANIMATED HERO -->
+
+    <header class="combined-hero">
+
+      <div class="hero-content">
+
+        <span class="hero-badge">
+          ✦ AI HEALTH GUARDIAN
+        </span>
+
+        <h1>
+          Combined Claim
+          <span>Review</span>
+        </h1>
+
+        <p>
+          Upload your insurance policy, hospital bill,
+          and claim settlement letter to receive one
+          consolidated review.
+        </p>
+
+        <div class="hero-highlights">
+
+          <span>✓ Three-Document Analysis</span>
+
+          <span>✓ Financial Review</span>
+
+          <span>✓ Policy Verification</span>
+
+        </div>
+
+      </div>
+
+      <div class="hero-decoration" aria-hidden="true">
+
+        <div class="hero-ring ring-one"></div>
+
+        <div class="hero-ring ring-two"></div>
+
+        <div class="hero-core">
+          🔗
+        </div>
+
+      </div>
+
+    </header>
+
+
+    <!-- UPLOAD SECTION -->
+
+    <section class="upload-section">
+
+      <div class="section-heading">
+
+        <div class="section-icon">
+          📤
+        </div>
+
+        <div>
+
+          <h2>Upload Claim Documents</h2>
+
+          <p>
+            Select the three PDFs required for the combined review.
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <div class="upload-grid">
+
+        <!-- POLICY PDF -->
+
+        <article class="upload-card">
+
+          <div class="upload-icon">📄</div>
+
+          <h3>Insurance Policy</h3>
+
+          <p>
+            Upload the insurance policy PDF.
+          </p>
+
+          <label for="combined-policy">
+            Policy Document
+          </label>
+
+          <input
+            id="combined-policy"
+            type="file"
+            accept=".pdf,application/pdf"
+            (change)="onCombinedFileSelected($event, 'policy')"
+            [disabled]="isAnalyzingCombined()"
+          />
+
+          @if (combinedPolicyFile(); as file) {
+
+            <div class="selected-file">
+              ✅ {{ file.name }}
+            </div>
+
+          } @else {
+
+            <span class="file-placeholder">
+              No file selected
+            </span>
+
+          }
+
+        </article>
+
+
+        <!-- HOSPITAL BILL PDF -->
+
+        <article class="upload-card">
+
+          <div class="upload-icon">🏥</div>
+
+          <h3>Hospital Bill</h3>
+
+          <p>
+            Upload the itemized hospital bill PDF.
+          </p>
+
+          <label for="combined-bill">
+            Hospital Bill Document
+          </label>
+
+          <input
+            id="combined-bill"
+            type="file"
+            accept=".pdf,application/pdf"
+            (change)="onCombinedFileSelected($event, 'bill')"
+            [disabled]="isAnalyzingCombined()"
+          />
+
+          @if (combinedBillFile(); as file) {
+
+            <div class="selected-file">
+              ✅ {{ file.name }}
+            </div>
+
+          } @else {
+
+            <span class="file-placeholder">
+              No file selected
+            </span>
+
+          }
+
+        </article>
+
+
+        <!-- CLAIM LETTER PDF -->
+
+        <article class="upload-card">
+
+          <div class="upload-icon">💰</div>
+
+          <h3>Claim Letter</h3>
+
+          <p>
+            Upload the claim settlement or rejection letter.
+          </p>
+
+          <label for="combined-claim">
+            Claim Letter Document
+          </label>
+
+          <input
+            id="combined-claim"
+            type="file"
+            accept=".pdf,application/pdf"
+            (change)="onCombinedFileSelected($event, 'claim')"
+            [disabled]="isAnalyzingCombined()"
+          />
+
+          @if (combinedClaimFile(); as file) {
+
+            <div class="selected-file">
+              ✅ {{ file.name }}
+            </div>
+
+          } @else {
+
+            <span class="file-placeholder">
+              No file selected
+            </span>
+
+          }
+
+        </article>
+
+      </div>
+
+
+      <!-- ACTION BUTTONS -->
+
+      <div class="upload-actions">
+
+        <button
+          type="button"
+          class="primary-button"
+          (click)="analyzeCombinedClaim()"
+          [disabled]="!canAnalyzeCombined()"
+        >
+
+          @if (isAnalyzingCombined()) {
+
+            <span class="button-spinner"></span>
+            Reviewing Documents...
+
+          } @else {
+
+            ✨ Generate Combined Review
+
+          }
+
+        </button>
+
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="resetAnalysis()"
+          [disabled]="
+            isAnalyzingCombined() ||
+            isDownloadingCombinedReport()
+          "
+        >
+          Reset
+        </button>
+
+      </div>
+
+
+      <!-- MESSAGES -->
+
+      @if (combinedMessage()) {
+
+        <p class="info-message" role="status">
+          {{ combinedMessage() }}
+        </p>
+
+      }
+
+      @if (combinedError()) {
+
+        <p class="error-message" role="alert">
+          {{ combinedError() }}
+        </p>
+
+      }
+
+    </section>
+
+
+    <!-- ANALYSIS RESULTS -->
+
+    @if (combinedData(); as review) {
+
+      <section class="results-section">
+
+        <!-- RESULTS HEADER -->
+
+        <div class="results-header">
+
+          <div>
+
+            <span class="section-eyebrow">
+              ✦ ANALYSIS COMPLETED
+            </span>
+
+            <h2>Combined Claim Review Report</h2>
+
+            <p>
+              Consolidated findings from your uploaded documents.
+            </p>
+
+          </div>
+
+          <span class="result-badge">
+            ✅ Processed
+          </span>
+
+        </div>
+
+
+        <!-- DISCLAIMER -->
+
+        <p class="disclaimer">
+          {{ review.disclaimer }}
+        </p>
+
+
+        <!-- PDF DOWNLOAD -->
+
+        <div class="download-panel">
+
+          <div class="download-information">
+
+            <div class="download-icon">
+              📄
+            </div>
+
+            <div>
+
+              <h3>Combined Claim Report</h3>
+
+              <p>
+                Download the consolidated review as a PDF.
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <button
+            type="button"
+            class="primary-button"
+            (click)="downloadCombinedClaimReport()"
+            [disabled]="
+              isDownloadingCombinedReport() ||
+              isAnalyzingCombined()
+            "
+          >
+
+            {{
+              isDownloadingCombinedReport()
+                ? 'Generating PDF...'
+                : 'Download PDF Report'
+            }}
+
+          </button>
+
+        </div>
+
+
+        @if (combinedReportError()) {
+
+          <p class="error-message" role="alert">
+            {{ combinedReportError() }}
+          </p>
+
+        }
+
+
+        <!-- DOCUMENTS REVIEWED -->
+
+        @if (combinedDocuments(); as documents) {
+
+          <div class="document-summary">
+
+            <div class="section-heading">
+
+              <div class="section-icon">📂</div>
+
+              <div>
+
+                <h2>Documents Reviewed</h2>
+
+                <p>
+                  The three documents included in this review.
+                </p>
+
+              </div>
+
+            </div>
+
+
+            <div class="document-grid">
+
+              <article class="document-card">
+
+                <span>📄 Insurance Policy</span>
+
+                <strong>{{ documents.policy }}</strong>
+
+              </article>
+
+
+              <article class="document-card">
+
+                <span>🏥 Hospital Bill</span>
+
+                <strong>{{ documents.hospital_bill }}</strong>
+
+              </article>
+
+
+              <article class="document-card">
+
+                <span>💰 Claim Letter</span>
+
+                <strong>{{ documents.claim_letter }}</strong>
+
+              </article>
+
+            </div>
+
+          </div>
+
+        }
+
+
+        <!-- POLICY IDENTITY VERIFICATION -->
+
+        @if (!review.policy_identity_verified) {
+
+          <div class="identity-banner identity-warning">
+
+            <strong>
+              ⚠️ Document Identity Not Verified
+            </strong>
+
+            <p>
+              The uploaded policy and claim letter do not have
+              matching verified identifiers. Confirm that all
+              documents belong to the same insurance claim
+              before interpreting policy conditions.
+            </p>
+
+          </div>
+
+        } @else {
+
+          <div class="identity-banner identity-success">
+
+            <strong>
+              ✅ Extracted Policy Identifiers Match
+            </strong>
+
+            <p>
+              The extracted policy number and insurer name match
+              between the policy and claim letter.
+              This does not independently establish document authenticity.
+            </p>
+
+          </div>
+
+        }
+
+
+        <!-- FINANCIAL SUMMARY -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">💰</div>
+
+          <div>
+
+            <h2>Consolidated Financial Summary</h2>
+
+            <p>
+              Financial amounts extracted from the documents.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="summary-grid">
+
+          <article class="summary-card">
+
+            <span class="summary-icon">🏥</span>
+
+            <h3>Hospital Bill Total</h3>
+
+            <p>
+              {{
+                formatCurrency(
+                  review.summary.hospital_bill_total
+                )
+              }}
+            </p>
+
+          </article>
+
+
+          <article class="summary-card">
+
+            <span class="summary-icon">💵</span>
+
+            <h3>Claimed Amount</h3>
+
+            <p>
+              {{
+                formatCurrency(
+                  review.summary.claimed_amount
+                )
+              }}
+            </p>
+
+          </article>
+
+
+          <article class="summary-card">
+
+            <span class="summary-icon">✅</span>
+
+            <h3>Approved Amount</h3>
+
+            <p>
+              {{
+                formatCurrency(
+                  review.summary.approved_amount
+                )
+              }}
+            </p>
+
+          </article>
+
+
+          <article class="summary-card">
+
+            <span class="summary-icon">📉</span>
+
+            <h3>Deducted Amount</h3>
+
+            <p>
+              {{
+                formatCurrency(
+                  review.summary.deducted_amount
+                )
+              }}
+            </p>
+
+          </article>
+
+        </div>
+
+
+        <p class="claim-status-note">
+
+          Claim Status:
+
+          <strong>
+            {{ getCombinedClaimStatus() }}
+          </strong>
+
+        </p>
+
+
+        <!-- REVIEW OVERVIEW -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">📊</div>
+
+          <div>
+
+            <h2>Review Overview</h2>
+
+            <p>
+              Summary of the automated document checks.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="stats-grid">
+
+          <article class="stat-card matched-stat">
+
+            <strong>
+              {{ combinedMatchedCount() }}
+            </strong>
+
+            <span>Matched Checks</span>
+
+          </article>
+
+
+          <article class="stat-card review-stat">
+
+            <strong>
+              {{ review.review_items_count }}
+            </strong>
+
+            <span>Review Required</span>
+
+          </article>
+
+
+          <article class="stat-card unverified-stat">
+
+            <strong>
+              {{ review.not_verified_items_count }}
+            </strong>
+
+            <span>Not Verified</span>
+
+          </article>
+
+        </div>
+
+
+        <!-- DOCUMENT VERIFICATION -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">📋</div>
+
+          <div>
+
+            <h2>Document Verification</h2>
+
+            <p>
+              Results of cross-document consistency checks.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="check-list">
+
+          @for (
+            check of review.document_checks;
+            track $index
+          ) {
+
+            <article class="check-card">
+
+              <div class="check-header">
+
+                <h3>{{ check.check }}</h3>
+
+                <span
+                  class="status-badge"
+                  [class.status-matched]="check.status === 'matched'"
+                  [class.status-review]="check.status === 'review'"
+                  [class.status-unverified]="check.status === 'not_verified'"
+                >
+                  {{ getCombinedStatusLabel(check.status) }}
+                </span>
+
+              </div>
+
+
+              <p>{{ check.message }}</p>
+
+
+              <div class="source-list">
+
+                @for (
+                  source of check.sources;
+                  track $index
+                ) {
+
+                  <span class="page-reference">
+
+                    {{ getCombinedDocumentLabel(source.document) }}
+                    : Page {{ source.page }}
+
+                    @if (source.field) {
+                      ({{ source.field.replace('_', ' ') }})
+                    }
+
+                  </span>
+
+                }
+
+              </div>
+
+            </article>
+
+          }
+
+        </div>
+
+
+        <!-- DEDUCTION-RELATED FINDINGS -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">⚠️</div>
+
+          <div>
+
+            <h2>Deduction-Related Policy Findings</h2>
+
+            <p>
+              Policy conditions that may require clarification.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        @if (
+          review.policy_review.deduction_related_findings.length > 0
+        ) {
+
+          <div class="check-list">
+
+            @for (
+              finding of review.policy_review.deduction_related_findings;
+              track $index
+            ) {
+
+              <article class="check-card">
+
+                <div class="check-header">
+
+                  <h3>{{ finding.check }}</h3>
+
+                  <span
+                    class="status-badge"
+                    [class.status-matched]="finding.status === 'matched'"
+                    [class.status-review]="finding.status === 'review'"
+                    [class.status-unverified]="finding.status === 'not_verified'"
+                  >
+                    {{ getCombinedStatusLabel(finding.status) }}
+                  </span>
+
+                </div>
+
+
+                <p>{{ finding.message }}</p>
+
+
+                <div class="source-list">
+
+                  @for (
+                    source of finding.sources;
+                    track $index
+                  ) {
+
+                    <span class="page-reference">
+
+                      {{ getCombinedDocumentLabel(source.document) }}
+                      : Page {{ source.page }}
+
+                      @if (source.field) {
+                        ({{ source.field.replace('_', ' ') }})
+                      }
+
+                    </span>
+
+                  }
+
+                </div>
+
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No deduction-related policy findings were generated.
+          </p>
+
+        }
+
+
+        <!-- WAITING PERIODS -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">⏳</div>
+
+          <div>
+
+            <h2>Waiting Periods for Review</h2>
+
+            <p>
+              Waiting-period conditions extracted from the policy.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        @if (
+          review.policy_review.waiting_periods_for_review.length > 0
+        ) {
+
+          <div class="condition-list">
+
+            @for (
+              condition of review.policy_review.waiting_periods_for_review;
+              track $index
+            ) {
+
+              <article class="condition-card waiting-card">
+
+                <p>{{ condition.value }}</p>
+
+                @if (condition.page !== null) {
+
+                  <span class="page-reference">
+                    Insurance Policy: Page {{ condition.page }}
+                  </span>
+
+                }
+
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No waiting periods were extracted for review.
+          </p>
+
+        }
+
+
+        <!-- EXCLUSIONS -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">⚠️</div>
+
+          <div>
+
+            <h2>Exclusions for Review</h2>
+
+            <p>
+              Extracted exclusions requiring policy verification.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        @if (
+          review.policy_review.exclusions_for_review.length > 0
+        ) {
+
+          <div class="condition-list">
+
+            @for (
+              condition of review.policy_review.exclusions_for_review;
+              track $index
+            ) {
+
+              <article class="condition-card exclusion-card">
+
+                <p>{{ condition.value }}</p>
+
+                @if (condition.page !== null) {
+
+                  <span class="page-reference">
+                    Insurance Policy: Page {{ condition.page }}
+                  </span>
+
+                }
+
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No exclusions were extracted for review.
+          </p>
+
+        }
+
+
+        <p class="table-note">
+          These are extracted policy clauses, not confirmed
+          conditions applicable to the submitted claim.
+        </p>
+
+
+        <!-- REQUESTED DOCUMENTS -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">📂</div>
+
+          <div>
+
+            <h2>Documents Requested by Insurer</h2>
+
+            <p>
+              Additional documents mentioned in the claim letter.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        @if (review.requested_documents.length > 0) {
+
+          <div class="condition-list">
+
+            @for (
+              document of review.requested_documents;
+              track $index
+            ) {
+
+              <article class="condition-card document-card">
+
+                <h3>{{ document.document }}</h3>
+
+                <p>{{ document.message }}</p>
+
+                <span class="page-reference">
+                  Claim Letter: Page {{ document.page }}
+                </span>
+
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No requested documents were identified.
+          </p>
+
+        }
+
+
+        <!-- FINAL WARNING -->
+
+        <div class="final-warning">
+
+          <strong>
+            ⚠️ Important Information
+          </strong>
+
+          <p>
+            {{ review.message }}
+          </p>
+
+          <p>
+            Matching amounts do not prove claim eligibility.
+            Confirm all findings with the insurer and original documents.
+          </p>
+
+        </div>
+
+      </section>
+
+    }
+
+
+    <!-- FOOTER -->
+
+    <footer class="combined-footer">
+
+      <a routerLink="/dashboard">
+        ← Return to Dashboard
+      </a>
+
+      <span>
+        AI Health Guardian | Combined Claim Intelligence
+      </span>
+
+    </footer>
+
+  </main>
+
+</div>

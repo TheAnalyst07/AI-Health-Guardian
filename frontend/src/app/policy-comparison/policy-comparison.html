@@ -1,6 +1,13 @@
+<!-- =====================================================
+     AI HEALTH GUARDIAN v3.5
+     INSURANCE POLICY COMPARISON
+===================================================== -->
+
 <section class="comparison-container">
 
-  <!-- HEADER -->
+  <!-- =====================================================
+       HEADER
+  ===================================================== -->
 
   <header class="comparison-header">
 
@@ -14,7 +21,9 @@
   </header>
 
 
-  <!-- UPLOAD SECTION -->
+  <!-- =====================================================
+       UPLOAD SECTION
+  ===================================================== -->
 
   <div class="comparison-upload-section">
 
@@ -39,7 +48,7 @@
           type="file"
           accept=".pdf,application/pdf"
           (change)="onPolicyASelected($event)"
-          [disabled]="isComparing()"
+          [disabled]="isComparing() || isDownloadingPdf()"
         />
 
         @if (policyAFile(); as file) {
@@ -82,7 +91,7 @@
           type="file"
           accept=".pdf,application/pdf"
           (change)="onPolicyBSelected($event)"
-          [disabled]="isComparing()"
+          [disabled]="isComparing() || isDownloadingPdf()"
         />
 
         @if (policyBFile(); as file) {
@@ -108,7 +117,9 @@
     </div>
 
 
-    <!-- COMPARE BUTTON -->
+    <!-- =====================================================
+         COMPARE BUTTON
+    ===================================================== -->
 
     <div class="compare-actions">
 
@@ -132,7 +143,9 @@
   </div>
 
 
-  <!-- ERROR MESSAGE -->
+  <!-- =====================================================
+       ERROR MESSAGE
+  ===================================================== -->
 
   @if (errorMessage()) {
 
@@ -143,7 +156,9 @@
   }
 
 
-  <!-- SUCCESS MESSAGE -->
+  <!-- =====================================================
+       SUCCESS MESSAGE
+  ===================================================== -->
 
   @if (successMessage()) {
 
@@ -154,11 +169,15 @@
   }
 
 
-  <!-- COMPARISON RESULTS -->
+  <!-- =====================================================
+       COMPARISON RESULTS
+  ===================================================== -->
 
   @if (result(); as comparison) {
 
     <section class="comparison-results">
+
+      <!-- RESULTS HEADER -->
 
       <h3>📊 Policy Comparison Results</h3>
 
@@ -168,7 +187,67 @@
       </p>
 
 
-      <!-- FILES COMPARED -->
+      <!-- =====================================================
+           PDF DOWNLOAD PANEL
+      ===================================================== -->
+
+      <div class="comparison-download-panel">
+
+        <div class="download-info">
+
+          <h3>📄 Download Comparison Report</h3>
+
+          <p>
+            Download the policy comparison results,
+            source page references, and summary as a PDF.
+          </p>
+
+        </div>
+
+
+        <button
+          type="button"
+          class="compare-button"
+          (click)="downloadComparisonPdf()"
+          [disabled]="isDownloadingPdf() || isComparing()"
+        >
+
+          {{
+            isDownloadingPdf()
+              ? 'Generating PDF...'
+              : 'Download Comparison PDF'
+          }}
+
+        </button>
+
+      </div>
+
+
+      <!-- DOWNLOAD ERROR -->
+
+      @if (downloadError()) {
+
+        <p class="error-message" role="alert">
+          {{ downloadError() }}
+        </p>
+
+      }
+
+
+      <!-- DOWNLOAD SUCCESS -->
+
+      @if (downloadSuccess()) {
+
+        <p class="success-message" role="status">
+          {{ downloadSuccess() }}
+        </p>
+
+      }
+
+
+      <!-- =====================================================
+           FILES COMPARED
+      ===================================================== -->
 
       <div class="compared-files">
 
@@ -181,6 +260,7 @@
           </span>
 
         </div>
+
 
         <div>
 
@@ -195,9 +275,13 @@
       </div>
 
 
-      <!-- SUMMARY CARDS -->
+      <!-- =====================================================
+           SUMMARY CARDS
+      ===================================================== -->
 
       <div class="comparison-summary-grid">
+
+        <!-- MATCHED FIELDS -->
 
         <article class="summary-card matched-card">
 
@@ -209,6 +293,9 @@
 
         </article>
 
+
+        <!-- DIFFERENT FIELDS -->
+
         <article class="summary-card different-card">
 
           <h4>Different Fields</h4>
@@ -218,6 +305,9 @@
           </strong>
 
         </article>
+
+
+        <!-- NOT VERIFIED -->
 
         <article class="summary-card unverified-card">
 
@@ -232,7 +322,9 @@
       </div>
 
 
-      <!-- SIDE-BY-SIDE TABLE -->
+      <!-- =====================================================
+           DETAILED POLICY COMPARISON
+      ===================================================== -->
 
       <h3>📋 Detailed Policy Comparison</h3>
 
@@ -263,6 +355,7 @@
             </tr>
 
           </thead>
+
 
           <tbody>
 
@@ -322,7 +415,7 @@
                 </td>
 
 
-                <!-- STATUS -->
+                <!-- COMPARISON STATUS -->
 
                 <td>
 
@@ -350,7 +443,9 @@
       </div>
 
 
-      <!-- SUMMARY -->
+      <!-- =====================================================
+           COMPARISON SUMMARY
+      ===================================================== -->
 
       <div class="comparison-summary">
 
@@ -374,7 +469,9 @@
       </div>
 
 
-      <!-- DISCLAIMER -->
+      <!-- =====================================================
+           DISCLAIMER
+      ===================================================== -->
 
       <p class="comparison-disclaimer">
 

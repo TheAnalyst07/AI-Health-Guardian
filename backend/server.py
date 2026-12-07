@@ -9,6 +9,9 @@ from claim_appeal_api import router as claim_appeal_router
 from appeal_letter_api import router as appeal_download_router
 from policy_comparison_api import router as policy_comparison_router
 from policy_comparison_upload_api import router as policy_comparison_upload_router
+from policy_comparison_download_api import (
+    router as policy_comparison_download_router
+)
 
 app.include_router(hospital_bill_router)
 app.include_router(claim_router)
@@ -19,3 +22,4 @@ app.include_router(claim_appeal_router)
 app.include_router(appeal_download_router)
 app.include_router(policy_comparison_router)
 app.include_router(policy_comparison_upload_router)
+app.include_router(policy_comparison_download_router)

@@ -1,0 +1,496 @@
+<div class="policy-page">
+
+  <main class="policy-container">
+
+    <!-- BACK NAVIGATION -->
+
+    <div class="page-navigation">
+
+      <a routerLink="/dashboard" class="back-link">
+        ← Back to Dashboard
+      </a>
+
+      <span class="page-category">
+        ✦ POLICY INTELLIGENCE
+      </span>
+
+    </div>
+
+
+    <!-- HERO -->
+
+    <header class="policy-hero">
+
+      <div class="hero-content">
+
+        <span class="hero-badge">
+          📄 AI HEALTH GUARDIAN
+        </span>
+
+        <h1>
+          Insurance Policy
+          <span>Analyzer</span>
+        </h1>
+
+        <p>
+          Upload your health insurance policy and explore
+          important conditions, waiting periods, exclusions,
+          and relevant document passages.
+        </p>
+
+      </div>
+
+      <div class="hero-decoration" aria-hidden="true">
+        <span>📄</span>
+      </div>
+
+    </header>
+
+
+    <!-- UPLOAD SECTION -->
+
+    <section class="upload-section">
+
+      <div class="section-heading">
+
+        <span class="section-icon">📤</span>
+
+        <div>
+
+          <h2>Upload Insurance Policy</h2>
+
+          <p>
+            Select a PDF document to begin analysis.
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <div class="upload-area">
+
+        <div class="upload-icon">
+          📁
+        </div>
+
+        <h3>Select Your Policy PDF</h3>
+
+        <p>
+          Supported format: PDF | Maximum size: 10 MB
+        </p>
+
+        <input
+          id="policy-file"
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="onFileSelected($event)"
+          [disabled]="isUploading() || isAsking()"
+        />
+
+        @if (selectedFile(); as file) {
+
+          <div class="selected-file">
+
+            <span>✅</span>
+
+            <span>{{ file.name }}</span>
+
+          </div>
+
+        }
+
+      </div>
+
+
+      <div class="upload-actions">
+
+        <button
+          type="button"
+          class="primary-button"
+          (click)="analyzePolicy()"
+          [disabled]="
+            !selectedFile() ||
+            isUploading() ||
+            isAsking()
+          "
+        >
+
+          @if (isUploading()) {
+
+            <span class="button-spinner"></span>
+            Analyzing Policy...
+
+          } @else {
+
+            ✨ Analyze My Policy
+
+          }
+
+        </button>
+
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="resetAnalysis()"
+          [disabled]="isUploading() || isAsking()"
+        >
+          Reset
+        </button>
+
+      </div>
+
+
+      @if (uploadMessage()) {
+
+        <p class="info-message" role="status">
+          {{ uploadMessage() }}
+        </p>
+
+      }
+
+
+      @if (errorMessage()) {
+
+        <p class="error-message" role="alert">
+          {{ errorMessage() }}
+        </p>
+
+      }
+
+    </section>
+
+
+    <!-- ANALYSIS RESULTS -->
+
+    @if (policyData(); as policy) {
+
+      <section class="results-section">
+
+        <div class="results-header">
+
+          <div>
+
+            <span class="section-eyebrow">
+              ✦ ANALYSIS COMPLETED
+            </span>
+
+            <h2>Insurance Policy Summary</h2>
+
+            <p>
+              Extracted from {{ policy.filename }}
+            </p>
+
+          </div>
+
+          <span class="result-badge">
+            ✅ Processed
+          </span>
+
+        </div>
+
+
+        <p class="disclaimer">
+          Automatically extracted information.
+          This is not confirmation of insurance coverage.
+          Verify all values against the original document.
+        </p>
+
+
+        <!-- POLICY FIELD CARDS -->
+
+        <div class="policy-grid">
+
+          @for (
+            field of policyFields();
+            track field.key
+          ) {
+
+            <article class="policy-card">
+
+              <h3>{{ field.label }}</h3>
+
+              <p class="field-value">
+                {{ displayValue(field.data.value) }}
+              </p>
+
+              <span class="page-reference">
+                {{ getSourceLabel(field.data.page) }}
+              </span>
+
+            </article>
+
+          }
+
+        </div>
+
+      </section>
+
+
+      <!-- WAITING PERIODS -->
+
+      <section class="conditions-section">
+
+        <div class="section-heading">
+
+          <span class="section-icon">⏳</span>
+
+          <div>
+
+            <h2>Waiting Periods</h2>
+
+            <p>
+              Waiting-period conditions detected in your policy.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        @if (waitingPeriods().length > 0) {
+
+          <div class="condition-list">
+
+            @for (
+              condition of waitingPeriods();
+              track $index
+            ) {
+
+              <article class="condition-card waiting-card">
+
+                <p>{{ condition.value }}</p>
+
+                <span class="page-reference">
+                  {{ getSourceLabel(condition.page) }}
+                </span>
+
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No waiting periods were detected.
+            Check the original policy for additional conditions.
+          </p>
+
+        }
+
+      </section>
+
+
+      <!-- EXCLUSIONS -->
+
+      <section class="conditions-section">
+
+        <div class="section-heading">
+
+          <span class="section-icon">⚠️</span>
+
+          <div>
+
+            <h2>Policy Exclusions</h2>
+
+            <p>
+              Exclusion clauses identified in the document.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        @if (exclusions().length > 0) {
+
+          <div class="condition-list">
+
+            @for (
+              condition of exclusions();
+              track $index
+            ) {
+
+              <article class="condition-card exclusion-card">
+
+                <p>{{ condition.value }}</p>
+
+                <span class="page-reference">
+                  {{ getSourceLabel(condition.page) }}
+                </span>
+
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No exclusions were detected.
+            This does not mean the policy has no exclusions.
+          </p>
+
+        }
+
+      </section>
+
+
+      <!-- POLICY QUESTION ANSWERING -->
+
+      <section class="qa-section">
+
+        <div class="section-heading">
+
+          <span class="section-icon">🤖</span>
+
+          <div>
+
+            <h2>Ask About Your Policy</h2>
+
+            <p>
+              Find relevant passages from your uploaded document.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <label
+          for="policy-question"
+          class="question-label"
+        >
+          Your Question
+        </label>
+
+
+        <textarea
+          id="policy-question"
+          rows="4"
+          maxlength="500"
+          placeholder="Example: What is the waiting period for cataract surgery?"
+          [value]="question()"
+          (input)="onQuestionChanged($event)"
+          [disabled]="isAsking()"
+        ></textarea>
+
+
+        <div class="question-footer">
+
+          <span class="character-count">
+            {{ question().length }}/500 characters
+          </span>
+
+          <button
+            type="button"
+            class="primary-button"
+            (click)="askPolicy()"
+            [disabled]="
+              !question().trim() ||
+              isAsking() ||
+              isUploading()
+            "
+          >
+
+            {{
+              isAsking()
+                ? 'Searching Policy...'
+                : 'Ask Health Guardian'
+            }}
+
+          </button>
+
+        </div>
+
+
+        @if (questionError()) {
+
+          <p class="error-message" role="alert">
+            {{ questionError() }}
+          </p>
+
+        }
+
+
+        <!-- QUESTION RESULTS -->
+
+        @if (questionResponse(); as response) {
+
+          <div class="qa-results">
+
+            <h3>Relevant Policy Information</h3>
+
+            <p class="qa-answer">
+              {{ response.answer }}
+            </p>
+
+
+            @if (response.sources.length > 0) {
+
+              <div class="source-list">
+
+                @for (
+                  source of response.sources;
+                  track $index
+                ) {
+
+                  <article class="source-card">
+
+                    <p>{{ source.text }}</p>
+
+                    <span class="page-reference">
+                      Source: Page {{ source.page }}
+                    </span>
+
+                  </article>
+
+                }
+
+              </div>
+
+            } @else {
+
+              <p class="empty-state">
+                No sufficiently relevant passages were retrieved.
+              </p>
+
+            }
+
+          </div>
+
+        }
+
+
+        <p class="qa-disclaimer">
+          This feature retrieves relevant document passages
+          using BM25 search. It does not determine claim
+          eligibility or provide medical advice.
+        </p>
+
+      </section>
+
+    }
+
+
+    <!-- FOOTER -->
+
+    <footer class="policy-footer">
+
+      <a routerLink="/dashboard">
+        ← Return to Dashboard
+      </a>
+
+      <span>
+        AI Health Guardian | Policy Intelligence
+      </span>
+
+    </footer>
+
+  </main>
+
+</div>

@@ -1,0 +1,1021 @@
+<div class="hospital-page">
+
+  <main class="hospital-container">
+
+    <!-- ==========================================
+         NAVIGATION
+    =========================================== -->
+
+    <nav class="page-navigation" aria-label="Page navigation">
+
+      <a
+        routerLink="/dashboard"
+        class="back-link"
+      >
+        ← Back to Dashboard
+      </a>
+
+      <span class="page-category">
+        ✦ HOSPITAL BILL INTELLIGENCE
+      </span>
+
+    </nav>
+
+
+    <!-- ==========================================
+         ANIMATED HERO
+    =========================================== -->
+
+    <header class="hospital-hero">
+
+      <div class="hero-content">
+
+        <span class="hero-badge">
+          ✦ AI HEALTH GUARDIAN
+        </span>
+
+        <h1>
+          Hospital Bill
+          <span>Analyzer</span>
+        </h1>
+
+        <p>
+          Understand your hospital expenses, verify
+          billing calculations, identify potential duplicate
+          charges, and review missing information.
+        </p>
+
+        <div class="hero-highlights">
+
+          <span>✓ Expense Analysis</span>
+
+          <span>✓ Duplicate Detection</span>
+
+          <span>✓ Financial Verification</span>
+
+        </div>
+
+      </div>
+
+      <div
+        class="hero-decoration"
+        aria-hidden="true"
+      >
+
+        <div class="hero-ring ring-one"></div>
+
+        <div class="hero-ring ring-two"></div>
+
+        <div class="hero-core">
+          🏥
+        </div>
+
+      </div>
+
+    </header>
+
+
+    <!-- ==========================================
+         UPLOAD SECTION
+    =========================================== -->
+
+    <section class="upload-section">
+
+      <div class="section-heading">
+
+        <div class="section-icon">
+          📤
+        </div>
+
+        <div>
+
+          <h2>Upload Hospital Bill</h2>
+
+          <p>
+            Select your hospital bill PDF to begin analysis.
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <div class="upload-area">
+
+        <div class="upload-icon">
+          📁
+        </div>
+
+        <h3>Select Hospital Bill PDF</h3>
+
+        <p>
+          Supported format: PDF | Maximum file size: 10 MB
+        </p>
+
+        <input
+          id="hospital-bill-file"
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="onBillFileSelected($event)"
+          [disabled]="isAnalyzingBill()"
+          aria-label="Select hospital bill PDF"
+        />
+
+
+        @if (selectedBillFile(); as file) {
+
+          <div class="selected-file">
+
+            <span>✅</span>
+
+            <span>{{ file.name }}</span>
+
+          </div>
+
+        }
+
+      </div>
+
+
+      <!-- ACTION BUTTONS -->
+
+      <div class="upload-actions">
+
+        <button
+          type="button"
+          class="primary-button"
+          (click)="analyzeHospitalBill()"
+          [disabled]="
+            !selectedBillFile() ||
+            isAnalyzingBill()
+          "
+        >
+
+          @if (isAnalyzingBill()) {
+
+            <span class="button-spinner"></span>
+
+            Analyzing Hospital Bill...
+
+          } @else {
+
+            ✨ Analyze Hospital Bill
+
+          }
+
+        </button>
+
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="resetAnalysis()"
+          [disabled]="
+            isAnalyzingBill() ||
+            isDownloadingBillReport()
+          "
+        >
+          Reset
+        </button>
+
+      </div>
+
+
+      <!-- MESSAGES -->
+
+      @if (billMessage()) {
+
+        <p
+          class="success-message"
+          role="status"
+        >
+          {{ billMessage() }}
+        </p>
+
+      }
+
+
+      @if (billError()) {
+
+        <p
+          class="error-message"
+          role="alert"
+        >
+          {{ billError() }}
+        </p>
+
+      }
+
+    </section>
+
+
+    <!-- ==========================================
+         ANALYSIS RESULTS
+    =========================================== -->
+
+    @if (billData(); as bill) {
+
+      <section class="results-section">
+
+        <div class="results-header">
+
+          <div>
+
+            <span class="section-eyebrow">
+              ✦ ANALYSIS COMPLETED
+            </span>
+
+            <h2>Hospital Bill Analysis</h2>
+
+            <p>
+              Review extracted billing information
+              and potential discrepancies.
+            </p>
+
+          </div>
+
+          <span class="result-badge">
+            ✅ Processed
+          </span>
+
+        </div>
+
+
+        <p class="disclaimer">
+          This report contains automatically extracted information.
+          Verify all findings against the original hospital bill.
+          A flagged charge does not necessarily indicate incorrect billing.
+        </p>
+
+
+        <!-- ======================================
+             PDF DOWNLOAD
+        ======================================= -->
+
+        <div class="download-panel">
+
+          <div class="download-information">
+
+            <div class="download-icon">
+              📄
+            </div>
+
+            <div>
+
+              <h3>Hospital Bill Report</h3>
+
+              <p>
+                Download your hospital bill analysis as a PDF.
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <button
+            type="button"
+            class="primary-button"
+            (click)="downloadHospitalBillReport()"
+            [disabled]="
+              isDownloadingBillReport() ||
+              isAnalyzingBill()
+            "
+          >
+
+            {{
+              isDownloadingBillReport()
+                ? 'Generating PDF...'
+                : 'Download PDF Report'
+            }}
+
+          </button>
+
+        </div>
+
+
+        @if (billReportError()) {
+
+          <p
+            class="error-message"
+            role="alert"
+          >
+            {{ billReportError() }}
+          </p>
+
+        }
+
+
+        <!-- ======================================
+             HOSPITAL INFORMATION
+        ======================================= -->
+
+        <div class="hospital-details-card">
+
+          <div class="section-heading">
+
+            <div class="section-icon">
+              🏥
+            </div>
+
+            <div>
+
+              <h2>Hospital Information</h2>
+
+              <p>
+                Details extracted from the uploaded document.
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <div class="details-grid">
+
+            <div class="detail-item">
+
+              <span class="detail-label">
+                Hospital Name
+              </span>
+
+              <strong>
+                {{
+                  displayValue(
+                    getHospitalDetails().hospital_name
+                  )
+                }}
+              </strong>
+
+            </div>
+
+
+            <div class="detail-item">
+
+              <span class="detail-label">
+                Bill Number
+              </span>
+
+              <strong>
+                {{
+                  displayValue(
+                    getHospitalDetails().bill_number
+                  )
+                }}
+              </strong>
+
+            </div>
+
+
+            <div class="detail-item">
+
+              <span class="detail-label">
+                Admission Date
+              </span>
+
+              <strong>
+                {{
+                  displayValue(
+                    getHospitalDetails().admission_date
+                  )
+                }}
+              </strong>
+
+            </div>
+
+
+            <div class="detail-item">
+
+              <span class="detail-label">
+                Discharge Date
+              </span>
+
+              <strong>
+                {{
+                  displayValue(
+                    getHospitalDetails().discharge_date
+                  )
+                }}
+              </strong>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- ======================================
+             FINANCIAL SUMMARY
+        ======================================= -->
+
+        <div class="section-heading summary-heading">
+
+          <div class="section-icon">
+            💰
+          </div>
+
+          <div>
+
+            <h2>Financial Summary</h2>
+
+            <p>
+              Overview of extracted and calculated amounts.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="summary-grid">
+
+          <article class="summary-card">
+
+            <span class="summary-icon">
+              💵
+            </span>
+
+            <h3>Calculated Total</h3>
+
+            <p>
+              {{ formatCurrency(bill.calculated_total) }}
+            </p>
+
+          </article>
+
+
+          <article class="summary-card">
+
+            <span class="summary-icon">
+              🧾
+            </span>
+
+            <h3>Hospital Stated Total</h3>
+
+            <p>
+              {{ formatCurrency(bill.stated_total) }}
+            </p>
+
+          </article>
+
+
+          <article
+            class="summary-card"
+            [class.alert-card]="hasTotalMismatch()"
+          >
+
+            <span class="summary-icon">
+              ⚖️
+            </span>
+
+            <h3>Difference</h3>
+
+            <p>
+              {{ formatCurrency(bill.difference) }}
+            </p>
+
+          </article>
+
+
+          <article class="summary-card">
+
+            <span class="summary-icon">
+              🔍
+            </span>
+
+            <h3>Potential Duplicates</h3>
+
+            <p>
+              {{ duplicateCount() }}
+            </p>
+
+          </article>
+
+        </div>
+
+
+        <!-- FINANCIAL STATUS -->
+
+        @if (hasTotalMismatch()) {
+
+          <div class="reconciliation-banner warning-banner">
+
+            <strong>
+              ⚠️ Financial Difference Detected
+            </strong>
+
+            <p>
+              The calculated expense total differs from
+              the hospital's stated total. Verify the
+              figures against the original bill.
+            </p>
+
+          </div>
+
+        } @else if (
+          bill.calculated_total !== null &&
+          bill.stated_total !== null &&
+          bill.difference !== null
+        ) {
+
+          <div class="reconciliation-banner success-banner">
+
+            <strong>
+              ✅ Extracted Totals Reconcile
+            </strong>
+
+            <p>
+              The current calculations show no significant
+              difference between the extracted totals.
+              This does not independently verify the bill.
+            </p>
+
+          </div>
+
+        } @else {
+
+          <div class="reconciliation-banner neutral-banner">
+
+            <strong>
+              Financial Verification Incomplete
+            </strong>
+
+            <p>
+              Some financial values were unavailable.
+              Review the original hospital bill.
+            </p>
+
+          </div>
+
+        }
+
+
+        <!-- ======================================
+             EXPENSE BREAKDOWN
+        ======================================= -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">
+            📋
+          </div>
+
+          <div>
+
+            <h2>Detailed Expense Breakdown</h2>
+
+            <p>
+              Review individual hospital charges and
+              automated verification results.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="table-wrapper">
+
+          <table class="expense-table">
+
+            <thead>
+
+              <tr>
+
+                <th scope="col">Date</th>
+
+                <th scope="col">Description</th>
+
+                <th scope="col">Category</th>
+
+                <th scope="col">Qty</th>
+
+                <th scope="col">Unit Rate</th>
+
+                <th scope="col">Amount</th>
+
+                <th scope="col">Status</th>
+
+                <th scope="col">Source</th>
+
+              </tr>
+
+            </thead>
+
+
+            <tbody>
+
+              @for (
+                expense of bill.expenses;
+                track $index
+              ) {
+
+                <tr
+                  [class.review-row]="needsReview(expense)"
+                >
+
+                  <td>
+                    {{
+                      displayValue(
+                        expense.service_date
+                      )
+                    }}
+                  </td>
+
+
+                  <td>
+                    {{ expense.description }}
+                  </td>
+
+
+                  <td>
+                    {{ expense.category }}
+                  </td>
+
+
+                  <td>
+                    {{
+                      displayValue(
+                        expense.quantity
+                      )
+                    }}
+                  </td>
+
+
+                  <td>
+                    {{
+                      formatCurrency(
+                        expense.unit_rate
+                      )
+                    }}
+                  </td>
+
+
+                  <td class="amount-cell">
+                    {{
+                      formatCurrency(
+                        expense.amount
+                      )
+                    }}
+                  </td>
+
+
+                  <td>
+
+                    <span
+                      class="status-badge"
+                      [class.status-review]="needsReview(expense)"
+                      [class.status-ok]="!needsReview(expense)"
+                    >
+
+                      {{ getExpenseStatus(expense) }}
+
+                    </span>
+
+                  </td>
+
+
+                  <td>
+                    Page {{ expense.page }}
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+
+        <p class="table-note">
+          "No Issue Detected" means the current automated checks
+          found no issue. It does not verify that a charge is correct.
+        </p>
+
+
+        <!-- ======================================
+             BILLING ALERT OVERVIEW
+        ======================================= -->
+
+        <div class="section-heading">
+
+          <div class="section-icon">
+            ⚠️
+          </div>
+
+          <div>
+
+            <h2>Billing Review Alerts</h2>
+
+            <p>
+              Items that may require clarification.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="alerts-grid">
+
+          <article class="alert-stat">
+
+            <strong>
+              {{ duplicateCount() }}
+            </strong>
+
+            <span>
+              Potential Duplicates
+            </span>
+
+          </article>
+
+
+          <article class="alert-stat">
+
+            <strong>
+              {{ arithmeticMismatchCount() }}
+            </strong>
+
+            <span>
+              Amount Mismatches
+            </span>
+
+          </article>
+
+
+          <article class="alert-stat">
+
+            <strong>
+              {{ missingInformationCount() }}
+            </strong>
+
+            <span>
+              Entries Missing Details
+            </span>
+
+          </article>
+
+        </div>
+
+
+        <!-- ======================================
+             DUPLICATE CHARGES
+        ======================================= -->
+
+        <h3 class="subsection-heading">
+          🔍 Potential Duplicate Charges
+        </h3>
+
+
+        @if (bill.potential_duplicates.length > 0) {
+
+          <div class="condition-list">
+
+            @for (
+              expense of bill.potential_duplicates;
+              track $index
+            ) {
+
+              <article class="condition-card duplicate-card">
+
+                <h4>
+                  {{ expense.description }}
+                </h4>
+
+                <div class="condition-details">
+
+                  <p>
+                    <strong>Amount:</strong>
+                    {{ formatCurrency(expense.amount) }}
+                  </p>
+
+                  <p>
+                    <strong>Service Date:</strong>
+                    {{ displayValue(expense.service_date) }}
+                  </p>
+
+                  <p>
+                    <strong>Quantity:</strong>
+                    {{ displayValue(expense.quantity) }}
+                  </p>
+
+                  <p>
+                    <strong>Unit Rate:</strong>
+                    {{ formatCurrency(expense.unit_rate) }}
+                  </p>
+
+                </div>
+
+
+                <p class="alert-explanation">
+                  A matching charge was found.
+                  Confirm whether separate services were provided.
+                </p>
+
+
+                <span class="page-reference">
+                  Source: Page {{ expense.page }}
+                </span>
+
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No duplicate candidates were detected
+            by the current verification rules.
+          </p>
+
+        }
+
+
+        <!-- ======================================
+             AMOUNT VERIFICATION
+        ======================================= -->
+
+        <h3 class="subsection-heading">
+          🧮 Amount Verification
+        </h3>
+
+
+        @if (arithmeticMismatchCount() > 0) {
+
+          <div class="condition-list">
+
+            @for (
+              expense of bill.expenses;
+              track $index
+            ) {
+
+              @if (hasArithmeticMismatch(expense)) {
+
+                <article class="condition-card mismatch-card">
+
+                  <h4>
+                    {{ expense.description }}
+                  </h4>
+
+
+                  <div class="condition-details">
+
+                    <p>
+                      <strong>Charged:</strong>
+                      {{ formatCurrency(expense.amount) }}
+                    </p>
+
+                    <p>
+                      <strong>Calculated:</strong>
+                      {{
+                        formatCurrency(
+                          expense.calculated_amount
+                        )
+                      }}
+                    </p>
+
+                    <p>
+                      <strong>Difference:</strong>
+                      {{
+                        formatCurrency(
+                          expense.amount_difference
+                        )
+                      }}
+                    </p>
+
+                  </div>
+
+
+                  <span class="page-reference">
+                    Source: Page {{ expense.page }}
+                  </span>
+
+                </article>
+
+              }
+
+            }
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No quantity × rate mismatches were detected
+            in entries containing both values.
+          </p>
+
+        }
+
+
+        <!-- ======================================
+             MISSING INFORMATION
+        ======================================= -->
+
+        <h3 class="subsection-heading">
+          📂 Missing Information
+        </h3>
+
+
+        @if (missingInformationCount() > 0) {
+
+          <div class="condition-list">
+
+            @for (
+              item of bill.missing_information ?? [];
+              track $index
+            ) {
+
+              <article class="condition-card missing-card">
+
+                <h4>
+                  {{ item.description }}
+                </h4>
+
+
+                <ul>
+
+                  @for (
+                    warning of item.warnings;
+                    track $index
+                  ) {
+
+                    <li>
+                      {{ warning }}
+                    </li>
+
+                  }
+
+                </ul>
+
+
+                <span class="page-reference">
+                  Source: Page {{ item.page }}
+                </span>
+
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <p class="empty-state">
+            No missing service dates, quantities,
+            or unit rates were detected in the
+            extracted expense entries.
+          </p>
+
+        }
+
+
+        <!-- ======================================
+             DISCLAIMER
+        ======================================= -->
+
+        <div class="final-warning">
+
+          <strong>
+            ⚠️ Important Information
+          </strong>
+
+          <p>
+            These are automated checks, not proof of
+            incorrect billing. Verify discrepancies
+            with the hospital before taking action.
+          </p>
+
+        </div>
+
+      </section>
+
+    }
+
+
+    <!-- ==========================================
+         FOOTER
+    =========================================== -->
+
+    <footer class="hospital-footer">
+
+      <a routerLink="/dashboard">
+        ← Return to Dashboard
+      </a>
+
+      <span>
+        AI Health Guardian | Hospital Bill Intelligence
+      </span>
+
+    </footer>
+
+  </main>
+
+</div>
