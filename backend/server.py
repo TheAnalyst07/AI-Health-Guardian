@@ -12,6 +12,9 @@ from policy_comparison_upload_api import router as policy_comparison_upload_rout
 from policy_comparison_download_api import (
     router as policy_comparison_download_router
 )
+from insurance_chatbot_api import (
+    router as insurance_chatbot_router
+)
 
 app.include_router(hospital_bill_router)
 app.include_router(claim_router)
@@ -23,3 +26,5 @@ app.include_router(appeal_download_router)
 app.include_router(policy_comparison_router)
 app.include_router(policy_comparison_upload_router)
 app.include_router(policy_comparison_download_router)
+app.include_router(insurance_chatbot_router)
+

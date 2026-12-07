@@ -1,4 +1,4 @@
-<!-- FLOATING CHATBOT BUTTON -->
+<!-- FLOATING CHATBOT LAUNCHER -->
 
 <button
   type="button"
@@ -8,17 +8,13 @@
   [attr.aria-expanded]="isOpen()"
   aria-label="Toggle AI Health Guardian chatbot"
 >
-
   @if (isOpen()) {
     <span>✕</span>
   } @else {
     <span>🤖</span>
   }
-
 </button>
 
-
-<!-- CHAT WINDOW -->
 
 @if (isOpen()) {
 
@@ -27,7 +23,7 @@
     aria-label="AI Health Guardian chatbot"
   >
 
-    <!-- HEADER -->
+    <!-- CHAT HEADER -->
 
     <header class="chatbot-header">
 
@@ -38,14 +34,20 @@
         </div>
 
         <div>
-
           <h3>Health Guardian</h3>
 
           <p>
-            <span class="online-dot"></span>
-            Virtual Assistant
-          </p>
+            <span
+              class="online-dot"
+              [class.offline]="!isBackendAvailable()"
+            ></span>
 
+            {{
+              isBackendAvailable()
+                ? 'Hybrid Insurance Assistant'
+                : 'Backend Unavailable'
+            }}
+          </p>
         </div>
 
       </div>
@@ -55,6 +57,7 @@
         <button
           type="button"
           (click)="clearChat()"
+          [disabled]="isTyping()"
           aria-label="Clear chat"
           title="Clear chat"
         >
@@ -75,12 +78,82 @@
     </header>
 
 
+    <!-- POLICY DOCUMENT UPLOAD -->
+
+    <div class="chatbot-document-panel">
+
+      @if (selectedPolicyFile(); as file) {
+
+        <div class="document-selected">
+
+          <div class="document-details">
+
+            <span class="document-icon">📄</span>
+
+            <div>
+              <strong>Policy attached</strong>
+              <span class="document-name">
+                {{ file.name }}
+              </span>
+            </div>
+
+          </div>
+
+          <button
+            type="button"
+            class="remove-document"
+            (click)="removePolicyFile()"
+            [disabled]="isTyping()"
+            aria-label="Remove uploaded policy"
+            title="Remove policy"
+          >
+            ✕
+          </button>
+
+        </div>
+
+      } @else {
+
+        <label
+          for="chatbot-policy-file"
+          class="document-upload-label"
+        >
+          📎 Attach Insurance Policy PDF
+        </label>
+
+        <input
+          id="chatbot-policy-file"
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="onPolicyFileSelected($event)"
+          [disabled]="isTyping()"
+          aria-label="Upload insurance policy PDF"
+        />
+
+        <span class="upload-hint">
+          PDF only, maximum 10 MB
+        </span>
+
+      }
+
+      @if (documentError()) {
+        <p class="document-error" role="alert">
+          {{ documentError() }}
+        </p>
+      }
+
+    </div>
+
+
     <!-- CHAT MESSAGES -->
 
     <div
       id="ai-chat-messages"
       class="chatbot-messages"
+      role="log"
+      aria-label="Chat conversation"
       aria-live="polite"
+      aria-relevant="additions"
     >
 
       @for (message of messages(); track message.id) {
@@ -92,18 +165,96 @@
         >
 
           @if (message.role === 'assistant') {
-
             <div class="message-avatar">
               🤖
             </div>
-
           }
 
           <div class="message-content">
 
+            @if (message.responseType) {
+
+              <span class="response-type">
+
+                @switch (message.responseType) {
+
+                  @case ('document') {
+                    📚 Policy Evidence
+                  }
+
+                  @case ('guidance') {
+                    💡 Consumer Guidance
+                  }
+
+                  @case ('general') {
+                    📖 Insurance Knowledge
+                  }
+
+                  @default {
+                    🤖 Assistant
+                  }
+
+                }
+
+              </span>
+
+            }
+
             <div class="message-bubble">
               {{ message.content }}
             </div>
+
+
+            <!-- DOCUMENT SOURCES -->
+
+            @if (
+              message.sources &&
+              message.sources.length > 0
+            ) {
+
+              <div class="message-sources">
+
+                <strong>
+                  📚 Retrieved Policy Sources
+                </strong>
+
+                @for (
+                  source of message.sources;
+                  track $index
+                ) {
+
+                  <div class="source-item">
+
+                    <span class="source-page">
+                      Page {{ source.page }}
+                    </span>
+
+                    <p>{{ source.text }}</p>
+
+                  </div>
+
+                }
+
+              </div>
+
+            }
+
+
+            <!-- DISCLAIMER -->
+
+            @if (
+              message.disclaimer &&
+              message.responseType === 'document'
+            ) {
+
+              <p class="message-disclaimer">
+                {{ message.disclaimer }}
+              </p>
+
+            }
+
+
+            <!-- TIMESTAMP -->
 
             <span class="message-time">
               {{
@@ -134,12 +285,14 @@
             🤖
           </div>
 
-          <div class="typing-indicator">
-
+          <div
+            class="typing-indicator"
+            role="status"
+            aria-label="Assistant is processing your question"
+          >
             <span></span>
             <span></span>
             <span></span>
-
           </div>
 
         </div>
@@ -171,7 +324,7 @@
     </div>
 
 
-    <!-- MESSAGE INPUT -->
+    <!-- CHAT INPUT -->
 
     <form
       class="chatbot-input-area"
@@ -185,6 +338,7 @@
         placeholder="Ask about insurance..."
         maxlength="500"
         autocomplete="off"
+        [disabled]="isTyping()"
         aria-label="Chat message"
       />
 
@@ -202,9 +356,7 @@
     <!-- FOOTER -->
 
     <footer class="chatbot-footer">
-
-      AI Health Guardian • Rule-based assistant
-
+      AI Health Guardian • Rule-Based + BM25 Assistant
     </footer>
 
   </section>

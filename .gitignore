@@ -40,4 +40,5 @@ temp/
 
 # Git history backups
 .git-old/
-frontend-git-backup/
+frontend-git-backup/backend/*.bak
+backend/insurance_chatbot_backup_v36.py

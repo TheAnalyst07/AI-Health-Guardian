@@ -1,18 +1,18 @@
 :host {
   position: fixed;
-  bottom: 24px;
   right: 24px;
+  bottom: 24px;
   z-index: 9999;
 
   font-family: "Segoe UI", Arial, sans-serif;
 }
 
-
-/* =====================================================
-   FLOATING BUTTON
-===================================================== */
+/* FLOATING LAUNCHER */
 
 .chatbot-launcher {
+  display: grid;
+  place-items: center;
+
   width: 68px;
   height: 68px;
 
@@ -30,7 +30,6 @@
 
   color: white;
   font-size: 29px;
-
   cursor: pointer;
 
   box-shadow:
@@ -41,22 +40,17 @@
     chatbotFloat 3s ease-in-out infinite,
     chatbotGradient 8s ease infinite;
 
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
+  transition: box-shadow 0.3s ease;
 
   &:hover {
-    transform: scale(1.1);
-
     box-shadow:
-      0 15px 45px rgba(37, 99, 235, 0.55);
+      0 15px 45px rgba(37, 99, 235, 0.6);
   }
 
   &.active {
     animation: none;
   }
 }
-
 
 @keyframes chatbotFloat {
   0%, 100% {
@@ -68,7 +62,6 @@
   }
 }
 
-
 @keyframes chatbotGradient {
   0%, 100% {
     background-position: 0% 50%;
@@ -79,24 +72,19 @@
   }
 }
 
-
-/* =====================================================
-   CHAT WINDOW
-===================================================== */
+/* CHAT WINDOW */
 
 .chatbot-window {
   position: absolute;
-
-  bottom: 85px;
   right: 0;
-
-  width: 390px;
-  height: 570px;
-
-  max-height: calc(100vh - 130px);
+  bottom: 85px;
 
   display: flex;
   flex-direction: column;
+
+  width: 410px;
+  height: 610px;
+  max-height: calc(100dvh - 125px);
 
   overflow: hidden;
 
@@ -111,11 +99,10 @@
   animation: chatbotAppear 0.3s ease both;
 }
 
-
 @keyframes chatbotAppear {
   from {
     opacity: 0;
-    transform: translateY(25px) scale(0.95);
+    transform: translateY(20px) scale(0.96);
   }
 
   to {
@@ -124,17 +111,15 @@
   }
 }
 
-
-/* =====================================================
-   CHAT HEADER
-===================================================== */
+/* HEADER */
 
 .chatbot-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 
-  padding: 18px;
+  padding: 16px;
 
   color: white;
 
@@ -146,16 +131,17 @@
   );
 }
 
-
 .chatbot-identity {
   display: flex;
   align-items: center;
   gap: 12px;
 
+  min-width: 0;
+
   h3 {
     margin: 0;
     color: white;
-    font-size: 17px;
+    font-size: 16px;
   }
 
   p {
@@ -166,10 +152,9 @@
     margin: 5px 0 0;
 
     color: #dbeafe;
-    font-size: 12px;
+    font-size: 11px;
   }
 }
-
 
 .chatbot-avatar {
   display: grid;
@@ -178,29 +163,34 @@
   width: 43px;
   height: 43px;
 
-  background: rgba(255, 255, 255, 0.15);
+  flex-shrink: 0;
 
   border-radius: 13px;
+  background: rgba(255, 255, 255, 0.15);
 
   font-size: 24px;
 }
-
 
 .online-dot {
   width: 8px;
   height: 8px;
 
-  border-radius: 50%;
+  flex-shrink: 0;
 
+  border-radius: 50%;
   background: #4ade80;
 
   box-shadow: 0 0 10px #4ade80;
-}
 
+  &.offline {
+    background: #fb7185;
+    box-shadow: 0 0 10px #fb7185;
+  }
+}
 
 .chatbot-header-actions {
   display: flex;
-  gap: 8px;
+  gap: 7px;
 
   button {
     width: 32px;
@@ -210,28 +200,129 @@
     border-radius: 8px;
 
     background: rgba(255, 255, 255, 0.15);
-
     color: white;
 
     cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
   }
 }
 
+/* DOCUMENT UPLOAD */
 
-/* =====================================================
-   CHAT MESSAGES
-===================================================== */
+.chatbot-document-panel {
+  padding: 12px 15px;
+
+  background: #f0f7ff;
+
+  border-bottom: 1px solid #dbeafe;
+}
+
+.document-upload-label {
+  display: block;
+
+  margin-bottom: 8px;
+
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chatbot-document-panel input[type="file"] {
+  display: block;
+
+  width: 100%;
+  max-width: 100%;
+
+  color: #334155;
+  font-size: 11px;
+}
+
+.upload-hint {
+  display: block;
+
+  margin-top: 6px;
+
+  color: #64748b;
+  font-size: 10px;
+}
+
+.document-selected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.document-details {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  min-width: 0;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  strong {
+    color: #166534;
+    font-size: 12px;
+  }
+}
+
+.document-icon {
+  font-size: 24px;
+}
+
+.document-name {
+  color: #475569;
+  font-size: 11px;
+
+  overflow-wrap: anywhere;
+}
+
+.remove-document {
+  width: 30px;
+  height: 30px;
+
+  flex-shrink: 0;
+
+  border: none;
+  border-radius: 8px;
+
+  background: #fee2e2;
+  color: #991b1b;
+
+  cursor: pointer;
+}
+
+.document-error {
+  margin: 8px 0 0;
+
+  color: #b91c1c;
+  font-size: 11px;
+}
+
+/* MESSAGES */
 
 .chatbot-messages {
   flex: 1;
+  min-height: 0;
 
-  padding: 18px;
+  padding: 16px;
 
   overflow-y: auto;
+  overscroll-behavior: contain;
 
   background: #f8fbff;
 }
-
 
 .chat-message {
   display: flex;
@@ -241,7 +332,6 @@
 
   animation: messageAppear 0.3s ease both;
 }
-
 
 @keyframes messageAppear {
   from {
@@ -255,16 +345,13 @@
   }
 }
 
-
 .user-message {
   justify-content: flex-end;
 }
 
-
 .assistant-message {
   justify-content: flex-start;
 }
-
 
 .message-avatar {
   display: grid;
@@ -278,15 +365,13 @@
   border-radius: 10px;
 
   background: #dbeafe;
-
   font-size: 17px;
 }
 
-
 .message-content {
-  max-width: 82%;
+  max-width: 85%;
+  min-width: 0;
 }
-
 
 .message-bubble {
   padding: 12px 15px;
@@ -300,17 +385,13 @@
   overflow-wrap: anywhere;
 }
 
-
 .assistant-message .message-bubble {
   background: white;
-
   color: #334155;
 
   border: 1px solid #e2e8f0;
-
   border-top-left-radius: 4px;
 }
-
 
 .user-message .message-bubble {
   background: linear-gradient(
@@ -320,25 +401,96 @@
   );
 
   color: white;
-
   border-top-right-radius: 4px;
 }
 
+.response-type {
+  display: inline-block;
+
+  margin-bottom: 7px;
+
+  color: #2563eb;
+  font-size: 10px;
+  font-weight: 800;
+}
 
 .message-time {
   display: block;
 
-  margin-top: 5px;
+  margin-top: 6px;
 
   color: #94a3b8;
-
   font-size: 10px;
 }
 
+/* BM25 SOURCES */
 
-/* =====================================================
-   TYPING ANIMATION
-===================================================== */
+.message-sources {
+  margin-top: 10px;
+  padding: 12px;
+
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+
+  background: #eff6ff;
+
+  > strong {
+    display: block;
+
+    margin-bottom: 10px;
+
+    color: #1e40af;
+    font-size: 11px;
+  }
+}
+
+.source-item {
+  padding: 10px;
+  margin-bottom: 8px;
+
+  border: 1px solid #dbeafe;
+  border-radius: 9px;
+
+  background: white;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  p {
+    margin: 8px 0 0;
+
+    color: #475569;
+    font-size: 11px;
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+  }
+}
+
+.source-page {
+  display: inline-block;
+
+  padding: 5px 9px;
+
+  border-radius: 6px;
+
+  background: #dbeafe;
+  color: #1d4ed8;
+
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.message-disclaimer {
+  margin-top: 10px;
+
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* TYPING ANIMATION */
 
 .typing-indicator {
   display: flex;
@@ -348,7 +500,6 @@
   padding: 15px;
 
   background: white;
-
   border-radius: 14px;
 
   span {
@@ -356,7 +507,6 @@
     height: 7px;
 
     border-radius: 50%;
-
     background: #3b82f6;
 
     animation: typingBounce 1.2s infinite;
@@ -371,7 +521,6 @@
   }
 }
 
-
 @keyframes typingBounce {
   0%, 60%, 100% {
     transform: translateY(0);
@@ -382,10 +531,7 @@
   }
 }
 
-
-/* =====================================================
-   QUICK QUESTIONS
-===================================================== */
+/* QUICK QUESTIONS */
 
 .quick-questions {
   display: flex;
@@ -396,7 +542,6 @@
   overflow-x: auto;
 
   background: white;
-
   border-top: 1px solid #e2e8f0;
 
   button {
@@ -408,7 +553,6 @@
     border-radius: 20px;
 
     background: #eff6ff;
-
     color: #1d4ed8;
 
     font-size: 11px;
@@ -416,16 +560,18 @@
 
     cursor: pointer;
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: #dbeafe;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
   }
 }
 
-
-/* =====================================================
-   INPUT AREA
-===================================================== */
+/* INPUT AREA */
 
 .chatbot-input-area {
   display: flex;
@@ -435,7 +581,6 @@
   padding: 12px;
 
   background: white;
-
   border-top: 1px solid #e2e8f0;
 
   input {
@@ -448,11 +593,11 @@
     border-radius: 12px;
 
     outline: none;
-
     font-size: 13px;
 
     &:focus {
       border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
   }
 
@@ -466,11 +611,9 @@
     border-radius: 12px;
 
     background: #2563eb;
-
     color: white;
 
     font-size: 18px;
-
     cursor: pointer;
 
     &:disabled {
@@ -480,30 +623,22 @@
   }
 }
 
-
-/* =====================================================
-   FOOTER
-===================================================== */
+/* FOOTER */
 
 .chatbot-footer {
-  padding: 8px;
+  padding: 9px;
 
   text-align: center;
 
-  color: #94a3b8;
-
+  color: #64748b;
   background: white;
 
   font-size: 10px;
 }
 
-
-/* =====================================================
-   MOBILE
-===================================================== */
+/* MOBILE */
 
 @media (max-width: 480px) {
-
   :host {
     right: 12px;
     bottom: 12px;
@@ -512,11 +647,11 @@
   .chatbot-window {
     position: fixed;
 
-    width: calc(100vw - 24px);
-    height: min(570px, calc(100dvh - 100px));
-
     right: 12px;
-    bottom: 92px;
+    bottom: 82px;
+
+    width: calc(100vw - 24px);
+    height: min(610px, calc(100dvh - 100px));
   }
 
   .chatbot-launcher {
@@ -525,17 +660,14 @@
   }
 }
 
-
-/* =====================================================
-   ACCESSIBILITY
-===================================================== */
+/* ACCESSIBILITY */
 
 @media (prefers-reduced-motion: reduce) {
-
   .chatbot-launcher,
   .chatbot-window,
   .chat-message,
   .typing-indicator span {
     animation: none !important;
+    transition: none !important;
   }
 }
