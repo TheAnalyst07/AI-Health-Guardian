@@ -1,42 +1,135 @@
-<!-- FLOATING CHATBOT LAUNCHER -->
+<!-- =====================================================
+     HEALTH AI v3.7
+     COMPACT AUTO-WELCOME ASSISTANT
+===================================================== -->
 
-<button
-  type="button"
-  class="chatbot-launcher"
-  [class.active]="isOpen()"
-  (click)="toggleChat()"
-  [attr.aria-expanded]="isOpen()"
-  aria-label="Toggle AI Health Guardian chatbot"
->
-  @if (isOpen()) {
-    <span>✕</span>
-  } @else {
-    <span>🤖</span>
-  }
-</button>
+<!-- AUTOMATIC WELCOME -->
 
+@if (showWelcome() && !isOpen()) {
+
+  <aside
+    class="health-ai-greeting"
+    aria-label="Health AI welcome"
+  >
+
+    <div class="greeting-card">
+
+      <button
+        type="button"
+        class="greeting-dismiss"
+        (click)="dismissWelcome()"
+        aria-label="Dismiss greeting"
+      >
+        ✕
+      </button>
+
+      <!-- SMALL AVATAR INSIDE POPUP -->
+
+      <div class="greeting-avatar">
+
+        <img
+          src="/health-ai-assistant.png"
+          alt="Health AI virtual assistant"
+        />
+
+      </div>
+
+      <span class="greeting-label">
+        ✦ HEALTH AI
+      </span>
+
+      <h3>Hello! 👋</h3>
+
+      <p>
+        I'm Health AI, your virtual insurance assistant.
+      </p>
+
+      <strong>
+        How can I help you today?
+      </strong>
+
+      <button
+        type="button"
+        class="greeting-action"
+        (click)="openFromWelcome()"
+      >
+        Chat with me →
+      </button>
+
+    </div>
+
+  </aside>
+
+}
+
+
+<!-- =====================================================
+     FLOATING CHATBOT
+===================================================== -->
+
+@if (!showWelcome()) {
+
+  <button
+    type="button"
+    class="chatbot-launcher"
+    [class.active]="isOpen()"
+    (click)="toggleChat()"
+    [attr.aria-expanded]="isOpen()"
+    aria-label="Toggle Health AI chatbot"
+  >
+
+    @if (isOpen()) {
+
+      <span class="launcher-close">✕</span>
+
+    } @else {
+
+      <img
+        src="/health-ai-assistant.png"
+        alt=""
+        aria-hidden="true"
+      />
+
+    }
+
+  </button>
+
+}
+
+
+<!-- =====================================================
+     CHAT WINDOW
+===================================================== -->
 
 @if (isOpen()) {
 
   <section
     class="chatbot-window"
-    aria-label="AI Health Guardian chatbot"
+    aria-label="Health AI chatbot"
   >
 
-    <!-- CHAT HEADER -->
+    <!-- HEADER -->
 
     <header class="chatbot-header">
 
       <div class="chatbot-identity">
 
         <div class="chatbot-avatar">
-          🤖
+
+          <img
+            src="/health-ai-assistant.png"
+            alt=""
+            aria-hidden="true"
+          />
+
         </div>
 
-        <div>
-          <h3>Health Guardian</h3>
+        <div class="assistant-information">
+
+          <h3>Health AI</h3>
 
           <p>
+
             <span
               class="online-dot"
               [class.offline]="!isBackendAvailable()"
@@ -44,13 +137,16 @@
 
             {{
               isBackendAvailable()
-                ? 'Hybrid Insurance Assistant'
+                ? 'Virtual Insurance Assistant'
                 : 'Backend Unavailable'
             }}
+
           </p>
+
         </div>
 
       </div>
+
 
       <div class="chatbot-header-actions">
 
@@ -58,8 +154,7 @@
           type="button"
           (click)="clearChat()"
           [disabled]="isTyping()"
-          aria-label="Clear chat"
-          title="Clear chat"
+          aria-label="Clear conversation"
         >
           ↻
         </button>
@@ -67,8 +162,7 @@
         <button
           type="button"
           (click)="closeChat()"
-          aria-label="Close chat"
-          title="Close chat"
+          aria-label="Close chatbot"
         >
           ✕
         </button>
@@ -78,7 +172,7 @@
     </header>
 
 
-    <!-- POLICY DOCUMENT UPLOAD -->
+    <!-- DOCUMENT UPLOAD -->
 
     <div class="chatbot-document-panel">
 
@@ -88,13 +182,16 @@
 
           <div class="document-details">
 
-            <span class="document-icon">📄</span>
+            <span>📄</span>
 
             <div>
+
               <strong>Policy attached</strong>
+
               <span class="document-name">
                 {{ file.name }}
               </span>
+
             </div>
 
           </div>
@@ -104,8 +201,7 @@
             class="remove-document"
             (click)="removePolicyFile()"
             [disabled]="isTyping()"
-            aria-label="Remove uploaded policy"
-            title="Remove policy"
+            aria-label="Remove policy"
           >
             ✕
           </button>
@@ -114,10 +210,7 @@
 
       } @else {
 
-        <label
-          for="chatbot-policy-file"
-          class="document-upload-label"
-        >
+        <label for="chatbot-policy-file">
           📎 Attach Insurance Policy PDF
         </label>
 
@@ -127,19 +220,20 @@
           accept=".pdf,application/pdf"
           (change)="onPolicyFileSelected($event)"
           [disabled]="isTyping()"
-          aria-label="Upload insurance policy PDF"
         />
 
-        <span class="upload-hint">
-          PDF only, maximum 10 MB
-        </span>
+        <small>
+          PDF only | Maximum 10 MB
+        </small>
 
       }
 
       @if (documentError()) {
+
         <p class="document-error" role="alert">
           {{ documentError() }}
         </p>
+
       }
 
     </div>
@@ -165,9 +259,17 @@
         >
 
           @if (message.role === 'assistant') {
+
             <div class="message-avatar">
-              🤖
+
+              <img
+                src="/health-ai-assistant.png"
+                alt=""
+                aria-hidden="true"
+              />
+
             </div>
+
           }
 
           <div class="message-content">
@@ -191,7 +293,7 @@
                   }
 
                   @default {
-                    🤖 Assistant
+                    Health AI
                   }
 
                 }
@@ -254,9 +356,10 @@
             }
 
 
-            <!-- TIMESTAMP -->
+            <!-- TIME -->
 
             <span class="message-time">
+
               {{
                 message.timestamp.toLocaleTimeString(
                   'en-IN',
@@ -266,6 +369,7 @@
                   }
                 )
               }}
+
             </span>
 
           </div>
@@ -282,17 +386,25 @@
         <div class="chat-message assistant-message">
 
           <div class="message-avatar">
-            🤖
+
+            <img
+              src="/health-ai-assistant.png"
+              alt=""
+              aria-hidden="true"
+            />
+
           </div>
 
           <div
             class="typing-indicator"
             role="status"
-            aria-label="Assistant is processing your question"
+            aria-label="Health AI is processing"
           >
+
             <span></span>
             <span></span>
             <span></span>
+
           </div>
 
         </div>
@@ -335,7 +447,7 @@
         type="text"
         name="chatMessage"
         [(ngModel)]="userMessage"
-        placeholder="Ask about insurance..."
+        placeholder="Ask Health AI..."
         maxlength="500"
         autocomplete="off"
         [disabled]="isTyping()"
@@ -356,7 +468,7 @@
     <!-- FOOTER -->
 
     <footer class="chatbot-footer">
-      AI Health Guardian • Rule-Based + BM25 Assistant
+      Health AI | Rule-Based + BM25
     </footer>
 
   </section>

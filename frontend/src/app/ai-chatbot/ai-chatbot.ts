@@ -1,30 +1,30 @@
 import {
   Component,
-  ElementRef,
-  ViewChild,
+  OnInit,
+  OnDestroy,
   inject,
   signal
 } from '@angular/core';
 
-import {
-  FormsModule
-} from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 
 import {
   HttpClient,
   HttpErrorResponse
 } from '@angular/common/http';
 
+import {
+  Router,
+  NavigationEnd
+} from '@angular/router';
+
+import {
+  filter,
+  Subscription
+} from 'rxjs';
 
 // ============================================================
-// AI HEALTH GUARDIAN v3.6
-// HYBRID INSURANCE CHATBOT
-// RULE-BASED + BM25
-// ============================================================
-
-
-// ============================================================
-// DATA MODELS
+// TYPES
 // ============================================================
 
 type ChatRole = 'assistant' | 'user';
@@ -35,53 +35,41 @@ type ResponseType =
   | 'guidance'
   | 'fallback';
 
-
 interface ChatSource {
   page: number;
   text: string;
   score: number;
 }
 
-
 interface ChatMessage {
   id: number;
   role: ChatRole;
   content: string;
   timestamp: Date;
-
   sources?: ChatSource[];
   responseType?: ResponseType;
   disclaimer?: string;
 }
-
 
 interface ChatHistoryMessage {
   role: ChatRole;
   content: string;
 }
 
-
 interface ChatApiResponse {
   question: string;
   answer: string;
-
   response_type: ResponseType;
-
   sources: ChatSource[];
-
   topic: string | null;
-
   document_used: boolean;
-
   disclaimer: string;
 }
-
 
 interface QuickQuestion {
   label: string;
   question: string;
 }
-
 
 // ============================================================
 // COMPONENT
@@ -94,33 +82,48 @@ interface QuickQuestion {
   templateUrl: './ai-chatbot.html',
   styleUrl: './ai-chatbot.scss'
 })
-export class AiChatbot {
+export class AiChatbot implements OnInit, OnDestroy {
 
   private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
 
   private readonly apiUrl =
     'http://localhost:8000/insurance-chatbot/chat';
 
-  private readonly maxFileSize =
-    10 * 1024 * 1024;
-
+  private readonly maxFileSize = 10 * 1024 * 1024;
   private readonly maxQuestionLength = 500;
-
   private readonly maxHistoryMessages = 10;
+
+  private readonly welcomeDelay = 2000;
+  private readonly welcomeDuration = 4000;
 
   private messageId = 1;
 
+  private welcomeTimer?: ReturnType<typeof setTimeout>;
+  private dismissTimer?: ReturnType<typeof setTimeout>;
+  private scrollTimer?: ReturnType<typeof setTimeout>;
+
+  private routerSubscription?: Subscription;
 
   // ==========================================================
-  // CHAT WINDOW STATE
+  // CHAT STATE
   // ==========================================================
 
   isOpen = signal(false);
-
   isTyping = signal(false);
+  isBackendAvailable = signal(true);
 
   userMessage = '';
 
+  // ==========================================================
+  // WELCOME STATE
+  // ==========================================================
+
+  showWelcome = signal(false);
+
+  // Prevent the greeting from restarting after dismissal
+  // during the same component lifecycle.
+  private welcomeCompleted = false;
 
   // ==========================================================
   // DOCUMENT STATE
@@ -129,99 +132,258 @@ export class AiChatbot {
   selectedPolicyFile = signal<File | null>(null);
 
   documentError = signal('');
-
-
-  // ==========================================================
-  // API STATE
-  // ==========================================================
-
   chatError = signal('');
-
-  isBackendAvailable = signal(true);
-
 
   // ==========================================================
   // INITIAL MESSAGE
   // ==========================================================
 
-  private readonly welcomeMessage: ChatMessage = {
-    id: 1,
-    role: 'assistant',
-    content:
-      'Hello! 👋 Welcome to AI Health Guardian.\n\n' +
-      'I can explain insurance terms, help you understand ' +
-      'claim-related problems, and retrieve relevant ' +
-      'information from an uploaded insurance policy.\n\n' +
-      'You can ask a general question or upload a policy PDF.',
-    timestamp: new Date()
-  };
-
-
   messages = signal<ChatMessage[]>([
-    this.welcomeMessage
+    {
+      id: 1,
+      role: 'assistant',
+      content:
+        'Hello! Welcome to AI Health Guardian. 👋\n\n' +
+        'I am Health AI, your virtual insurance assistant.\n\n' +
+        'How can I help you today?\n\n' +
+        'I can explain insurance terms, help with claims, ' +
+        'or search your uploaded insurance policy.',
+      timestamp: new Date()
+    }
   ]);
-
 
   // ==========================================================
   // QUICK QUESTIONS
   // ==========================================================
 
   readonly quickQuestions: QuickQuestion[] = [
-
+    {
+      label: '🏥 Platform',
+      question: 'How does this platform work?'
+    },
     {
       label: '💰 Co-payment',
       question: 'What is co-payment?'
     },
-
     {
       label: '⏳ Waiting Period',
       question: 'What is a waiting period?'
     },
-
     {
-      label: '📄 Policy',
+      label: '📄 My Policy',
       question: 'What is my policy waiting period?'
     },
-
     {
       label: '⚠️ Claim Rejection',
       question: 'My claim was rejected. What should I do?'
     },
-
-    {
-      label: '🏥 Hospital Bill',
-      question: 'How can I review my hospital bill?'
-    },
-
     {
       label: '📝 Claim Appeal',
       question: 'How do I prepare a claim appeal?'
     }
-
   ];
 
+  // ==========================================================
+  // INITIALIZATION
+  // ==========================================================
+
+  ngOnInit(): void {
+
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    window.addEventListener(
+      'scroll',
+      this.handlePageScroll,
+      { passive: true }
+    );
+
+    this.scheduleWelcomeForCurrentRoute();
+
+    this.routerSubscription = this.router.events
+      .pipe(
+        filter(
+          (event): event is NavigationEnd =>
+            event instanceof NavigationEnd
+        )
+      )
+      .subscribe(() => {
+        this.scheduleWelcomeForCurrentRoute();
+      });
+  }
 
   // ==========================================================
-  // OPEN / CLOSE CHAT
+  // CLEANUP
+  // ==========================================================
+
+  ngOnDestroy(): void {
+
+    this.clearWelcomeTimers();
+
+    if (this.scrollTimer !== undefined) {
+      clearTimeout(this.scrollTimer);
+    }
+
+    this.routerSubscription?.unsubscribe();
+
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(
+        'scroll',
+        this.handlePageScroll
+      );
+    }
+  }
+
+  // ==========================================================
+  // DASHBOARD DETECTION
+  // ==========================================================
+
+  private isDashboardRoute(): boolean {
+
+    const path = this.router.url
+      .split('?')[0]
+      .split('#')[0];
+
+    return (
+      path === '/' ||
+      path === '/dashboard' ||
+      path === '/dashboard/'
+    );
+  }
+
+  // ==========================================================
+  // AUTOMATIC WELCOME
+  // ==========================================================
+
+  private scheduleWelcomeForCurrentRoute(): void {
+
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    this.clearWelcomeTimers();
+
+    if (!this.isDashboardRoute()) {
+      this.showWelcome.set(false);
+      return;
+    }
+
+    if (
+      this.isOpen() ||
+      this.welcomeCompleted
+    ) {
+      return;
+    }
+
+    // Avoid showing the popup while the visitor
+    // is already browsing lower sections.
+    if (window.scrollY > 80) {
+      this.welcomeCompleted = true;
+      return;
+    }
+
+    this.welcomeTimer = setTimeout(() => {
+
+      if (
+        !this.isDashboardRoute() ||
+        this.isOpen() ||
+        this.welcomeCompleted ||
+        window.scrollY > 80
+      ) {
+        return;
+      }
+
+      this.showWelcome.set(true);
+
+      this.dismissTimer = setTimeout(() => {
+        this.dismissWelcome();
+      }, this.welcomeDuration);
+
+    }, this.welcomeDelay);
+  }
+
+  // ==========================================================
+  // SCROLL DISMISSAL
+  // ==========================================================
+
+  private readonly handlePageScroll = (): void => {
+
+    if (this.showWelcome()) {
+      this.dismissWelcome();
+      return;
+    }
+
+    // Cancel a pending greeting if the visitor
+    // starts scrolling before it appears.
+    if (
+      !this.welcomeCompleted &&
+      window.scrollY > 80
+    ) {
+      this.welcomeCompleted = true;
+      this.clearWelcomeTimers();
+    }
+  };
+
+  // ==========================================================
+  // CLEAR TIMERS
+  // ==========================================================
+
+  private clearWelcomeTimers(): void {
+
+    if (this.welcomeTimer !== undefined) {
+      clearTimeout(this.welcomeTimer);
+      this.welcomeTimer = undefined;
+    }
+
+    if (this.dismissTimer !== undefined) {
+      clearTimeout(this.dismissTimer);
+      this.dismissTimer = undefined;
+    }
+  }
+
+  // ==========================================================
+  // DISMISS WELCOME
+  // ==========================================================
+
+  dismissWelcome(): void {
+
+    this.showWelcome.set(false);
+    this.welcomeCompleted = true;
+
+    this.clearWelcomeTimers();
+  }
+
+  // ==========================================================
+  // OPEN CHAT FROM WELCOME
+  // ==========================================================
+
+  openFromWelcome(): void {
+
+    this.dismissWelcome();
+
+    this.isOpen.set(true);
+    this.scheduleScroll();
+  }
+
+  // ==========================================================
+  // TOGGLE CHAT
   // ==========================================================
 
   toggleChat(): void {
 
-    this.isOpen.update(
-      current => !current
-    );
+    this.dismissWelcome();
+
+    this.isOpen.update(value => !value);
 
     if (this.isOpen()) {
       this.scheduleScroll();
     }
   }
 
-
   closeChat(): void {
-
     this.isOpen.set(false);
   }
-
 
   // ==========================================================
   // PDF VALIDATION
@@ -237,9 +399,8 @@ export class AiChatbot {
     );
   }
 
-
   // ==========================================================
-  // POLICY PDF SELECTION
+  // SELECT POLICY
   // ==========================================================
 
   onPolicyFileSelected(event: Event): void {
@@ -248,11 +409,8 @@ export class AiChatbot {
       return;
     }
 
-    const input =
-      event.target as HTMLInputElement;
-
-    const file =
-      input.files?.[0] ?? null;
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
 
     this.documentError.set('');
 
@@ -267,7 +425,6 @@ export class AiChatbot {
       );
 
       input.value = '';
-
       return;
     }
 
@@ -275,16 +432,13 @@ export class AiChatbot {
 
     this.addMessage(
       'assistant',
-      '📄 Policy selected: ' +
-      file.name +
-      '\n\nYou can now ask questions about this policy. ' +
-      'I will search its contents and show relevant source pages.'
+      `Policy selected: ${file.name}\n\n` +
+      'You can now ask questions about this document.'
     );
   }
 
-
   // ==========================================================
-  // REMOVE SELECTED POLICY
+  // REMOVE POLICY
   // ==========================================================
 
   removePolicyFile(): void {
@@ -294,27 +448,25 @@ export class AiChatbot {
     }
 
     this.selectedPolicyFile.set(null);
-
     this.documentError.set('');
 
     this.addMessage(
       'assistant',
-      'The selected policy has been removed. ' +
+      'Your policy has been removed. ' +
       'You can continue asking general insurance questions.'
     );
   }
 
-
   // ==========================================================
-  // BUILD CONVERSATION HISTORY
+  // CONVERSATION HISTORY
   // ==========================================================
 
   private buildHistory(): ChatHistoryMessage[] {
 
     return this.messages()
       .filter(message =>
-        message.responseType !== undefined ||
-        message.role === 'user'
+        message.role === 'user' ||
+        message.responseType !== undefined
       )
       .slice(-this.maxHistoryMessages)
       .map(message => ({
@@ -322,7 +474,6 @@ export class AiChatbot {
         content: message.content
       }));
   }
-
 
   // ==========================================================
   // SEND MESSAGE
@@ -332,10 +483,7 @@ export class AiChatbot {
 
     const text = this.userMessage.trim();
 
-    if (
-      !text ||
-      this.isTyping()
-    ) {
+    if (!text || this.isTyping()) {
       return;
     }
 
@@ -350,52 +498,27 @@ export class AiChatbot {
 
     this.chatError.set('');
 
-    // Capture previous messages before adding
-    // the current user question.
     const history = this.buildHistory();
 
-    this.addMessage(
-      'user',
-      text
-    );
+    this.addMessage('user', text);
 
     this.userMessage = '';
-
     this.isTyping.set(true);
-
-    // ========================================================
-    // FORM DATA
-    // ========================================================
 
     const formData = new FormData();
 
-    formData.append(
-      'question',
-      text
-    );
-
-    formData.append(
-      'history',
-      JSON.stringify(history)
-    );
-
-    // Include the selected policy on each request.
-    // The current FastAPI endpoint is stateless.
+    formData.append('question', text);
+    formData.append('history', JSON.stringify(history));
 
     const policy = this.selectedPolicyFile();
 
     if (policy) {
-
       formData.append(
         'policy_file',
         policy,
         policy.name
       );
     }
-
-    // ========================================================
-    // FASTAPI REQUEST
-    // ========================================================
 
     this.http.post<ChatApiResponse>(
       this.apiUrl,
@@ -409,28 +532,22 @@ export class AiChatbot {
         this.addMessage(
           'assistant',
           response.answer,
-          response.sources,
+          response.sources ?? [],
           response.response_type,
           response.disclaimer
         );
 
         this.isTyping.set(false);
-
         this.scheduleScroll();
       },
 
       error: (error: HttpErrorResponse) => {
 
         this.isTyping.set(false);
-
         this.handleApiError(error);
-
-        this.scheduleScroll();
       }
-
     });
   }
-
 
   // ==========================================================
   // QUICK QUESTIONS
@@ -443,10 +560,8 @@ export class AiChatbot {
     }
 
     this.userMessage = question;
-
     this.sendMessage();
   }
-
 
   // ==========================================================
   // ADD MESSAGE
@@ -480,7 +595,6 @@ export class AiChatbot {
     this.scheduleScroll();
   }
 
-
   // ==========================================================
   // API ERROR HANDLING
   // ==========================================================
@@ -497,86 +611,67 @@ export class AiChatbot {
       this.isBackendAvailable.set(false);
 
       message =
-        'I cannot connect to the AI Health Guardian backend. ' +
+        'I cannot connect to AI Health Guardian. ' +
         'Please check whether FastAPI is running.';
 
-    } else if (error.status === 400) {
+    } else if (
+      typeof error.error?.detail === 'string'
+    ) {
 
-      message =
-        this.extractErrorDetail(error) ??
-        'The question or conversation history is invalid.';
+      message = error.error.detail;
 
     } else if (error.status === 413) {
 
-      message =
-        'The uploaded PDF exceeds the allowed file size.';
+      message = 'The uploaded PDF is too large.';
 
     } else if (error.status === 422) {
 
       message =
-        this.extractErrorDetail(error) ??
-        'The uploaded document could not be processed.';
+        'The question or uploaded document could not be processed.';
 
     } else if (error.status >= 500) {
 
       message =
-        'The chatbot backend encountered an error. ' +
-        'Please try again later.';
+        'The chatbot backend encountered an error. Please try again.';
     }
 
     this.chatError.set(message);
 
-    this.addMessage(
-      'assistant',
-      message
-    );
+    this.addMessage('assistant', message);
   }
 
-
   // ==========================================================
-  // EXTRACT FASTAPI ERROR
-  // ==========================================================
-
-  private extractErrorDetail(
-    error: HttpErrorResponse
-  ): string | null {
-
-    const detail = error.error?.detail;
-
-    if (typeof detail === 'string') {
-      return detail;
-    }
-
-    return null;
-  }
-
-
-  // ==========================================================
-  // SCROLL TO LATEST MESSAGE
+  // SCROLLING
   // ==========================================================
 
   private scheduleScroll(): void {
 
-    setTimeout(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    if (this.scrollTimer !== undefined) {
+      clearTimeout(this.scrollTimer);
+    }
+
+    this.scrollTimer = setTimeout(() => {
       this.scrollToBottom();
     }, 50);
   }
 
-
   private scrollToBottom(): void {
 
+    if (typeof document === 'undefined') {
+      return;
+    }
+
     const container =
-      document.getElementById(
-        'ai-chat-messages'
-      );
+      document.getElementById('ai-chat-messages');
 
     if (container) {
-
-      container.scrollTop =
-        container.scrollHeight;
+      container.scrollTop = container.scrollHeight;
     }
   }
-
 
   // ==========================================================
   // CLEAR CHAT
@@ -595,16 +690,13 @@ export class AiChatbot {
         id: this.messageId,
         role: 'assistant',
         content:
-          'Chat cleared! 👋\n\n' +
-          'You can ask a general insurance question ' +
-          'or continue using your selected policy.',
+          'Hello again! 👋\n\n' +
+          'How can I help you today?',
         timestamp: new Date()
       }
     ]);
 
     this.chatError.set('');
-
     this.scheduleScroll();
   }
-
 }

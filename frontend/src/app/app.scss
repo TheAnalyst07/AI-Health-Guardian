@@ -1,51 +1,23 @@
-/* =====================================================
-   AI HEALTH GUARDIAN
-   MULTI-PAGE APPLICATION SHELL
-===================================================== */
-
-:host {
+﻿:host {
   display: block;
   min-height: 100vh;
-
   background: #030817;
-
-  font-family:
-    "Segoe UI",
-    Inter,
-    Arial,
-    sans-serif;
+  color: #ffffff;
+  font-family: "Segoe UI", Inter, Arial, sans-serif;
 }
 
 .app-shell {
   position: relative;
-
   min-height: 100vh;
-
   width: 100%;
-
   overflow-x: clip;
-
-  background:
-    radial-gradient(
-      circle at 10% 10%,
-      rgba(37, 99, 235, 0.15),
-      transparent 35%
-    ),
-    radial-gradient(
-      circle at 90% 80%,
-      rgba(124, 58, 237, 0.12),
-      transparent 40%
-    ),
-    #030817;
+  background: #030817;
 }
 
-/* =====================================================
-   ACCESSIBILITY
-===================================================== */
-
-:host ::ng-deep button:focus-vi*ible,
-:host ::ng-deep a:focus-visi*le {
-  outline: 3px solid #67e8f9;*  outline-offset: 3px;
+:host ::ng-deep button:focus-visible,
+:host ::ng-deep a:focus-visible {
+  outline: 3px solid #67e8f9;
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
