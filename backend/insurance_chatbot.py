@@ -1418,43 +1418,52 @@ def retrieve_document_sources(
 def generate_document_answer(
     sources: list[ChatSource]
 ) -> str:
+    """
+    Generate a concise document response.
+
+    Retrieved passages are returned separately
+    through ChatResponse.sources.
+
+    This prevents duplicate evidence in Angular.
+    """
 
     if not sources:
-
         return (
             "I could not find sufficiently relevant "
-            "information in the uploaded policy.\n\n"
-
+            "information in the uploaded policy.\\n\\n"
             "Try asking a more specific question "
             "or check the original document."
         )
 
-    lines = [
-        "I found these potentially relevant passages:",
-        ""
-    ]
+    count = len(sources)
 
-    for index, source in enumerate(
-        sources,
-        start=1
-    ):
+    pages = sorted({
+        source.page
+        for source in sources
+    })
 
-        lines.append(
-            f"{index}. Page {source.page}"
-        )
-
-        lines.append(
-            source.text
-        )
-
-        lines.append("")
-
-    lines.append(
-        "These passages do not independently confirm "
-        "insurance coverage. Verify the original policy."
+    page_labels = ", ".join(
+        str(page)
+        for page in pages
     )
 
-    return "\n".join(lines)
+    passage_word = (
+        "passage" if count == 1 else "passages"
+    )
+
+    page_word = (
+        "page" if len(pages) == 1 else "pages"
+    )
+
+    return (
+        f"I found {count} potentially relevant "
+        f"policy {passage_word} on "
+        f"{page_word} {page_labels}.\n\n"
+        "Review the retrieved policy sources below "
+        "for the exact wording and page references."
+    )
+
+
 
 
 # ============================================================
