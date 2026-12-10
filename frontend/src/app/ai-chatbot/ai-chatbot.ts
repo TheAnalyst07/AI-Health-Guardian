@@ -83,6 +83,51 @@ interface QuickQuestion {
   styleUrl: './ai-chatbot.scss'
 })
 export class AiChatbot implements OnInit, OnDestroy {
+  // =====================================================
+// OPEN ORIGINAL PDF AT SOURCE PAGE
+// =====================================================
+
+openSourcePage(page: number): void {
+
+  const file = this.selectedPolicyFile();
+
+  if (!file) {
+    this.documentError.set(
+      'Please attach the original policy PDF to open this source.'
+    );
+    return;
+  }
+
+  if (!Number.isInteger(page) || page < 1) {
+    this.documentError.set('Invalid source page number.');
+    return;
+  }
+
+  const pdfUrl = URL.createObjectURL(file);
+
+  const viewerUrl = `${pdfUrl}#page=${page}`;
+
+  const newWindow = window.open(
+    viewerUrl,
+    '_blank',
+    'noopener,noreferrer'
+  );
+
+  if (!newWindow) {
+    URL.revokeObjectURL(pdfUrl);
+
+    this.documentError.set(
+      'Unable to open the PDF. Please allow popups for this website.'
+    );
+    return;
+  }
+
+  // Keep the object URL available while the PDF viewer
+  // loads. Revoke it after a delay to release memory.
+  setTimeout(() => {
+    URL.revokeObjectURL(pdfUrl);
+  }, 120000);
+}
 
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);

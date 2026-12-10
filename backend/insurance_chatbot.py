@@ -1,5 +1,5 @@
 """
-AI Health Guardian v3.6
+AI Health Guardian v3.9
 Context-Aware Hybrid Insurance Chatbot
 
 Features:
@@ -7,20 +7,20 @@ Features:
 - Insurance terminology
 - Consumer guidance
 - Spelling correction
-- Fuzzy matching
+- Fuzzy topic matching
 - Context-aware responses
 - Simple explanations
 - Short answers
 - Additional explanations
 - Examples
-- BM25 document retrieval
+- Document-specific follow-up questions
+- Focused BM25 document retrieval
 - Source page references
 
 No external LLM required.
 """
 
 import re
-
 from difflib import SequenceMatcher
 from typing import Any, Literal
 
@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 
 from main import (
     create_chunks,
-    retrieve_relevant_chunks
+    retrieve_relevant_chunks,
 )
 
 
@@ -39,11 +39,10 @@ from main import (
 MAX_QUESTION_LENGTH = 500
 MAX_HISTORY_MESSAGES = 10
 MAX_SOURCES = 5
+MAX_SOURCE_TEXT_LENGTH = 1200
 
 MIN_RELEVANCE_SCORE = 0.1
 FUZZY_THRESHOLD = 0.82
-
-MAX_SOURCE_TEXT_LENGTH = 1200
 
 
 # ============================================================
@@ -51,24 +50,20 @@ MAX_SOURCE_TEXT_LENGTH = 1200
 # ============================================================
 
 class ChatHistoryMessage(BaseModel):
-
     role: Literal["user", "assistant"]
-
     content: str = Field(
         min_length=1,
-        max_length=4000
+        max_length=4000,
     )
 
 
 class ChatSource(BaseModel):
-
     page: int
     text: str
     score: float
 
 
 class ChatResponse(BaseModel):
-
     question: str
     answer: str
 
@@ -76,7 +71,7 @@ class ChatResponse(BaseModel):
         "general",
         "document",
         "guidance",
-        "fallback"
+        "fallback",
     ]
 
     sources: list[ChatSource] = Field(
@@ -84,7 +79,6 @@ class ChatResponse(BaseModel):
     )
 
     topic: str | None = None
-
     document_used: bool = False
 
     disclaimer: str = (
@@ -99,7 +93,6 @@ class ChatResponse(BaseModel):
 # ============================================================
 
 SPELLING_CORRECTIONS = {
-
     "paymant": "payment",
     "paymnt": "payment",
     "copaymant": "copayment",
@@ -163,7 +156,7 @@ SPELLING_CORRECTIONS = {
     "explan": "explain",
     "explane": "explain",
     "summarise": "summarize",
-    "exmple": "example"
+    "exmple": "example",
 }
 
 
@@ -172,28 +165,25 @@ SPELLING_CORRECTIONS = {
 # ============================================================
 
 def normalize_question(question: str) -> str:
-
     text = question.lower().strip()
-
     text = text.replace("-", " ")
 
     text = re.sub(
         r"[^a-z0-9\s]",
         " ",
-        text
+        text,
     )
 
     text = re.sub(
         r"\s+",
         " ",
-        text
+        text,
     )
 
     return text.strip()
 
 
 def correct_spelling(question: str) -> str:
-
     normalized = normalize_question(question)
 
     words = normalized.split()
@@ -207,13 +197,11 @@ def correct_spelling(question: str) -> str:
 
 
 # ============================================================
-# KNOWLEDGE BASE
+# PLATFORM KNOWLEDGE
 # ============================================================
 
 PLATFORM_KNOWLEDGE = {
-
     "platform_overview": {
-
         "keywords": [
             "how this platform work",
             "how does this platform work",
@@ -228,7 +216,7 @@ PLATFORM_KNOWLEDGE = {
             "available features",
             "show all tools",
             "what can you do",
-            "help me get started"
+            "help me get started",
         ],
 
         "answer": (
@@ -327,8 +315,8 @@ PLATFORM_KNOWLEDGE = {
 
             "You can then use Combined Claim Review "
             "to compare your policy, bill, and claim letter."
-        )
-    }
+        ),
+    },
 }
 
 
@@ -337,14 +325,12 @@ PLATFORM_KNOWLEDGE = {
 # ============================================================
 
 INSURANCE_KNOWLEDGE = {
-
     "co_payment": {
-
         "keywords": [
             "co payment",
             "copayment",
             "copay",
-            "co pay"
+            "co pay",
         ],
 
         "answer": (
@@ -389,14 +375,13 @@ INSURANCE_KNOWLEDGE = {
             "You pay: INR 5,000\n"
             "Insurer's share before other applicable "
             "conditions: INR 45,000."
-        )
+        ),
     },
 
     "deductible": {
-
         "keywords": [
             "deductible",
-            "deductibles"
+            "deductibles",
         ],
 
         "answer": (
@@ -432,17 +417,16 @@ INSURANCE_KNOWLEDGE = {
 
             "The remaining INR 40,000 may be considered "
             "for payment, subject to other policy terms."
-        )
+        ),
     },
 
     "waiting_period": {
-
         "keywords": [
             "waiting period",
             "waiting periods",
             "initial waiting",
             "pre existing waiting",
-            "pre existing disease waiting"
+            "pre existing disease waiting",
         ],
 
         "answer": (
@@ -482,16 +466,15 @@ INSURANCE_KNOWLEDGE = {
             "for a particular treatment, that benefit "
             "may not be available during those 24 months, "
             "subject to policy exceptions."
-        )
+        ),
     },
 
     "exclusions": {
-
         "keywords": [
             "exclusion",
             "exclusions",
             "excluded treatment",
-            "not covered"
+            "not covered",
         ],
 
         "answer": (
@@ -527,15 +510,14 @@ INSURANCE_KNOWLEDGE = {
             "procedures but allow specified exceptions.\n\n"
 
             "The exact wording determines what applies."
-        )
+        ),
     },
 
     "cashless": {
-
         "keywords": [
             "cashless",
             "cashless claim",
-            "cashless hospitalization"
+            "cashless hospitalization",
         ],
 
         "answer": (
@@ -569,15 +551,14 @@ INSURANCE_KNOWLEDGE = {
             "hospital. After authorization, the insurer "
             "may settle approved expenses directly "
             "with the hospital."
-        )
+        ),
     },
 
     "reimbursement": {
-
         "keywords": [
             "reimbursement",
             "reimbursement claim",
-            "claim reimbursement"
+            "claim reimbursement",
         ],
 
         "answer": (
@@ -614,16 +595,15 @@ INSURANCE_KNOWLEDGE = {
 
             "The insurer reviews the claim and determines "
             "the eligible reimbursement."
-        )
+        ),
     },
 
     "room_rent": {
-
         "keywords": [
             "room rent",
             "room limit",
             "room category",
-            "accommodation limit"
+            "accommodation limit",
         ],
 
         "answer": (
@@ -656,15 +636,14 @@ INSURANCE_KNOWLEDGE = {
             "If a policy permits a room costing up to "
             "INR 5,000 per day, choosing a more expensive "
             "room may affect eligible reimbursement."
-        )
+        ),
     },
 
     "sum_insured": {
-
         "keywords": [
             "sum insured",
             "coverage amount",
-            "insurance limit"
+            "insurance limit",
         ],
 
         "answer": (
@@ -694,8 +673,8 @@ INSURANCE_KNOWLEDGE = {
             "A policy with INR 5 lakh sum insured "
             "may provide coverage up to that amount, "
             "subject to its terms and available balance."
-        )
-    }
+        ),
+    },
 }
 
 
@@ -704,9 +683,7 @@ INSURANCE_KNOWLEDGE = {
 # ============================================================
 
 CONSUMER_GUIDANCE = {
-
     "claim_rejection": {
-
         "keywords": [
             "claim rejected",
             "claim was rejected",
@@ -714,7 +691,7 @@ CONSUMER_GUIDANCE = {
             "claim declined",
             "rejected claim",
             "claim reject",
-            "cashless rejected"
+            "cashless rejected",
         ],
 
         "answer": (
@@ -761,18 +738,17 @@ CONSUMER_GUIDANCE = {
             "was missing, ask the insurer which document "
             "is required and whether it can be submitted "
             "for reconsideration."
-        )
+        ),
     },
 
     "claim_deduction": {
-
         "keywords": [
             "claim deduction",
             "claim deductions",
             "insurer deducted",
             "insurance deducted",
             "deducted from my claim",
-            "partially approved"
+            "partially approved",
         ],
 
         "answer": (
@@ -810,16 +786,15 @@ CONSUMER_GUIDANCE = {
             "If you claimed INR 80,000 but received "
             "INR 60,000, request a breakdown explaining "
             "the INR 20,000 difference."
-        )
+        ),
     },
 
     "claim_appeal": {
-
         "keywords": [
             "appeal",
             "reconsideration",
             "challenge claim",
-            "dispute claim"
+            "dispute claim",
         ],
 
         "answer": (
@@ -857,16 +832,15 @@ CONSUMER_GUIDANCE = {
             "If you believe a deduction needs review, "
             "write to the insurer explaining the disputed "
             "amount and include supporting documents."
-        )
+        ),
     },
 
     "hospital_bill": {
-
         "keywords": [
             "hospital bill",
             "hospital charges",
             "duplicate charges",
-            "billing error"
+            "billing error",
         ],
 
         "answer": (
@@ -905,17 +879,16 @@ CONSUMER_GUIDANCE = {
             "If the same service appears twice, "
             "ask whether two separate services "
             "were actually provided."
-        )
+        ),
     },
 
     "claim_documents": {
-
         "keywords": [
             "documents required",
             "required documents",
             "missing documents",
             "claim checklist",
-            "claim readiness"
+            "claim readiness",
         ],
 
         "answer": (
@@ -957,8 +930,8 @@ CONSUMER_GUIDANCE = {
             "For a reimbursement claim, you may need "
             "the itemized bill, payment receipt, "
             "discharge summary, and claim form."
-        )
-    }
+        ),
+    },
 }
 
 
@@ -969,7 +942,7 @@ CONSUMER_GUIDANCE = {
 KNOWLEDGE_BASES = (
     (PLATFORM_KNOWLEDGE, "guidance"),
     (CONSUMER_GUIDANCE, "guidance"),
-    (INSURANCE_KNOWLEDGE, "general")
+    (INSURANCE_KNOWLEDGE, "general"),
 )
 
 
@@ -979,7 +952,7 @@ KNOWLEDGE_BASES = (
 
 def find_matching_topic(
     question: str,
-    knowledge: dict[str, dict[str, Any]]
+    knowledge: dict[str, dict[str, Any]],
 ) -> str | None:
 
     normalized = correct_spelling(question)
@@ -987,11 +960,8 @@ def find_matching_topic(
     if not normalized:
         return None
 
-    # Exact matching.
     for topic, information in knowledge.items():
-
         for keyword in information["keywords"]:
-
             keyword_text = correct_spelling(keyword)
 
             pattern = (
@@ -1003,16 +973,13 @@ def find_matching_topic(
             if re.search(pattern, normalized):
                 return topic
 
-    # Fuzzy matching.
     words = normalized.split()
 
     best_topic = None
     best_score = 0.0
 
     for topic, information in knowledge.items():
-
         for keyword in information["keywords"]:
-
             keyword_words = correct_spelling(
                 keyword
             ).split()
@@ -1022,22 +989,19 @@ def find_matching_topic(
             if not size or len(words) < size:
                 continue
 
+            keyword_text = " ".join(keyword_words)
+
             for index in range(
                 len(words) - size + 1
             ):
-
                 candidate = " ".join(
                     words[index:index + size]
-                )
-
-                keyword_text = " ".join(
-                    keyword_words
                 )
 
                 score = SequenceMatcher(
                     None,
                     candidate,
-                    keyword_text
+                    keyword_text,
                 ).ratio()
 
                 if score > best_score:
@@ -1051,14 +1015,13 @@ def find_matching_topic(
 
 
 def identify_topic(
-    question: str
+    question: str,
 ) -> tuple[str, str] | None:
 
     for knowledge, response_type in KNOWLEDGE_BASES:
-
         topic = find_matching_topic(
             question,
-            knowledge
+            knowledge,
         )
 
         if topic:
@@ -1068,11 +1031,10 @@ def identify_topic(
 
 
 def get_topic_information(
-    topic: str
+    topic: str,
 ) -> dict[str, Any] | None:
 
     for knowledge, _ in KNOWLEDGE_BASES:
-
         if topic in knowledge:
             return knowledge[topic]
 
@@ -1080,7 +1042,7 @@ def get_topic_information(
 
 
 # ============================================================
-# CONTEXT-AWARE INSTRUCTIONS
+# CONTEXT INSTRUCTION DETECTION
 # ============================================================
 
 SIMPLE_PATTERNS = [
@@ -1093,7 +1055,10 @@ SIMPLE_PATTERNS = [
     "simplify",
     "easy language",
     "explain easily",
-    "explain like a beginner"
+    "explain like a beginner",
+    "explain that simply",
+    "explain it simply",
+    "make that simple",
 ]
 
 SHORT_PATTERNS = [
@@ -1104,7 +1069,7 @@ SHORT_PATTERNS = [
     "summarize",
     "briefly",
     "in two lines",
-    "keep it short"
+    "keep it short",
 ]
 
 MORE_PATTERNS = [
@@ -1113,7 +1078,7 @@ MORE_PATTERNS = [
     "more details",
     "explain further",
     "elaborate",
-    "give more information"
+    "give more information",
 ]
 
 EXAMPLE_PATTERNS = [
@@ -1121,12 +1086,12 @@ EXAMPLE_PATTERNS = [
     "show an example",
     "example please",
     "for example",
-    "can you give example"
+    "can you give example",
 ]
 
 
 def detect_context_instruction(
-    question: str
+    question: str,
 ) -> str | None:
 
     normalized = correct_spelling(question)
@@ -1135,14 +1100,12 @@ def detect_context_instruction(
         ("simple", SIMPLE_PATTERNS),
         ("short", SHORT_PATTERNS),
         ("more", MORE_PATTERNS),
-        ("example", EXAMPLE_PATTERNS)
+        ("example", EXAMPLE_PATTERNS),
     ]
 
     for instruction, patterns in groups:
-
         for phrase in patterns:
-
-            phrase = normalize_question(phrase)
+            phrase = correct_spelling(phrase)
 
             pattern = (
                 r"(?<!\w)"
@@ -1154,150 +1117,6 @@ def detect_context_instruction(
                 return instruction
 
     return None
-
-
-# ============================================================
-# CONVERSATION CONTEXT
-# ============================================================
-
-def get_previous_topic(
-    history: list[ChatHistoryMessage]
-) -> str | None:
-
-    """
-    Determine the previous topic from recent user messages.
-
-    Only user questions are used to identify the topic.
-    Assistant text is not treated as document evidence.
-    """
-
-    for message in reversed(history):
-
-        if message.role != "user":
-            continue
-
-        previous_question = message.content
-
-        # Ignore context-only instructions.
-        if detect_context_instruction(previous_question):
-            continue
-
-        identified = identify_topic(
-            previous_question
-        )
-
-        if identified:
-            return identified[0]
-
-    return None
-
-
-def generate_context_response(
-    question: str,
-    history: list[ChatHistoryMessage]
-) -> ChatResponse | None:
-
-    instruction = detect_context_instruction(
-        question
-    )
-
-    if not instruction:
-        return None
-
-    topic = get_previous_topic(
-        history
-    )
-
-    if not topic:
-
-        return ChatResponse(
-            question=question,
-            answer=(
-                "Sure! What would you like me to explain?\n\n"
-                "You can ask me to explain an insurance term, "
-                "a claim issue, or how AI Health Guardian works."
-            ),
-            response_type="fallback"
-        )
-
-    information = get_topic_information(
-        topic
-    )
-
-    if not information:
-        return None
-
-    answer = information.get(
-        instruction
-    )
-
-    if not answer:
-        answer = information["answer"]
-
-    response_type = (
-        "general"
-        if topic in INSURANCE_KNOWLEDGE
-        else "guidance"
-    )
-
-    return ChatResponse(
-        question=question,
-        answer=answer,
-        response_type=response_type,
-        topic=topic
-    )
-
-
-# ============================================================
-# BASIC FOLLOW-UP HANDLING
-# ============================================================
-
-FOLLOW_UP_PATTERNS = [
-    r"^what about",
-    r"^and what about",
-    r"^how about",
-    r"^does it",
-    r"^is it",
-    r"^what is its"
-]
-
-
-def is_follow_up(question: str) -> bool:
-
-    normalized = correct_spelling(question)
-
-    return any(
-        re.search(pattern, normalized)
-        for pattern in FOLLOW_UP_PATTERNS
-    )
-
-
-def resolve_follow_up(
-    question: str,
-    history: list[ChatHistoryMessage]
-) -> str:
-
-    if not is_follow_up(question):
-        return question
-
-    for message in reversed(history):
-
-        if message.role != "user":
-            continue
-
-        if is_follow_up(message.content):
-            continue
-
-        if detect_context_instruction(message.content):
-            continue
-
-        return (
-            message.content
-            + ". Follow-up question: "
-            + question
-        )
-
-    return question
 
 
 # ============================================================
@@ -1316,28 +1135,213 @@ DOCUMENT_TERMS = [
     "my waiting period",
     "my room rent",
     "my exclusion",
-    "my sum insured"
+    "my sum insured",
+    "in my policy",
+    "in the policy",
 ]
 
 
-def is_document_question(question: str) -> bool:
+FOLLOW_UP_PATTERNS = [
+    r"^what about\b",
+    r"^and what about\b",
+    r"^how about\b",
+    r"^does it\b",
+    r"^is it\b",
+    r"^what is its\b",
+]
+
+
+DOCUMENT_FOCUS = {
+    "preexisting": (
+        "pre existing",
+        "preexisting",
+        "pre existing conditions",
+        "pre existing diseases",
+        "pre existing disease",
+        "pre existing condition",
+    ),
+
+    "waiting": (
+        "waiting period",
+        "initial waiting",
+    ),
+
+    "copayment": (
+        "co payment",
+        "copayment",
+        "copay",
+    ),
+
+    "room": (
+        "room rent",
+        "room limit",
+        "room category",
+    ),
+
+    "exclusion": (
+        "exclusion",
+        "excluded",
+        "not covered",
+    ),
+
+    "cataract": (
+        "cataract",
+    ),
+
+    "dental": (
+        "dental",
+    ),
+}
+
+
+def is_document_question(
+    question: str,
+) -> bool:
 
     normalized = correct_spelling(question)
 
-    for term in DOCUMENT_TERMS:
-
-        term = normalize_question(term)
-
-        pattern = (
+    return any(
+        re.search(
             r"(?<!\w)"
-            + re.escape(term)
-            + r"(?!\w)"
+            + re.escape(normalize_question(term))
+            + r"(?!\w)",
+            normalized,
         )
+        for term in DOCUMENT_TERMS
+    )
 
-        if re.search(pattern, normalized):
-            return True
 
-    return False
+def is_follow_up(
+    question: str,
+) -> bool:
+
+    normalized = correct_spelling(question)
+
+    return any(
+        re.search(pattern, normalized)
+        for pattern in FOLLOW_UP_PATTERNS
+    )
+
+
+def focus_terms(
+    question: str,
+) -> set[str]:
+    text = correct_spelling(question)
+
+    result = set()
+
+    for key, phrases in DOCUMENT_FOCUS.items():
+        for phrase in phrases:
+            pattern = (
+                r"(?<!\w)"
+                + re.escape(phrase)
+                + r"(?!\w)"
+            )
+
+            if re.search(pattern, text):
+                result.add(key)
+                break
+
+    return result
+
+
+# ============================================================
+# CONVERSATION HISTORY
+# ============================================================
+
+def is_context_only_message(
+    question: str,
+) -> bool:
+
+    return detect_context_instruction(question) is not None
+
+
+def previous_user_question(
+    history: list[ChatHistoryMessage],
+) -> str | None:
+
+    for message in reversed(history):
+        if message.role != "user":
+            continue
+
+        if is_context_only_message(message.content):
+            continue
+
+        return message.content
+
+    return None
+
+
+def get_previous_topic(
+    history: list[ChatHistoryMessage],
+) -> str | None:
+
+    for message in reversed(history):
+        if message.role != "user":
+            continue
+
+        if is_context_only_message(message.content):
+            continue
+
+        identified = identify_topic(message.content)
+
+        if identified:
+            return identified[0]
+
+    return None
+
+
+def prior_document_question(
+    history: list[ChatHistoryMessage],
+) -> str | None:
+
+    for message in reversed(history):
+        if message.role != "user":
+            continue
+
+        if is_context_only_message(message.content):
+            continue
+
+        if is_document_question(message.content):
+            return message.content
+
+        if is_follow_up(message.content):
+            return message.content
+
+    return None
+
+
+# ============================================================
+# FOLLOW-UP RESOLUTION
+# ============================================================
+
+def resolve_follow_up(
+    question: str,
+    history: list[ChatHistoryMessage],
+) -> str:
+
+    if not is_follow_up(question):
+        return question
+
+    previous = prior_document_question(history)
+
+    if not previous:
+        return question
+
+    current_focus = focus_terms(question)
+
+    if "preexisting" in current_focus:
+        return "preexisting conditions waiting period"
+
+    if current_focus:
+        return question
+
+    previous_focus = focus_terms(previous)
+
+    if previous_focus:
+        return previous
+
+    return question
 
 
 # ============================================================
@@ -1346,15 +1350,8 @@ def is_document_question(question: str) -> bool:
 
 def retrieve_document_sources(
     question: str,
-    pages: list[dict[str, Any]]
+    pages: list[dict[str, Any]],
 ) -> list[ChatSource]:
-    """
-    Retrieve relevant passages using the existing BM25 engine.
-
-    BM25 scores are retrieval scores, not probabilities
-    of coverage or claim eligibility.
-    """
-
     if not pages:
         return []
 
@@ -1366,33 +1363,40 @@ def retrieve_document_sources(
     results = retrieve_relevant_chunks(
         question,
         chunks,
-        limit=MAX_SOURCES
+        limit=MAX_SOURCES,
     )
 
-    sources = []
-    seen = set()
+    sources: list[ChatSource] = []
+    seen: set[tuple[int, str]] = set()
+
+    preexisting_query = (
+        "preexisting" in correct_spelling(question)
+        or "pre existing" in correct_spelling(question)
+    )
 
     for result in results:
-
-        score = float(
-            result.get("score", 0)
-        )
+        score = float(result.get("score", 0))
+        text = str(result.get("text", "")).strip()
+        page = result.get("page")
 
         if score < MIN_RELEVANCE_SCORE:
             continue
 
-        text = str(
-            result.get("text", "")
-        ).strip()
-
-        page = result.get("page")
-
         if not text or not isinstance(page, int):
             continue
 
+        if preexisting_query:
+            normalized_text = correct_spelling(text)
+
+            if (
+                "preexisting" not in normalized_text
+                and "pre existing" not in normalized_text
+            ):
+                continue
+
         key = (
             page,
-            text.lower()
+            re.sub(r"\s+", " ", text.lower()),
         )
 
         if key in seen:
@@ -1404,7 +1408,7 @@ def retrieve_document_sources(
             ChatSource(
                 page=page,
                 text=text[:MAX_SOURCE_TEXT_LENGTH],
-                score=score
+                score=score,
             )
         )
 
@@ -1416,21 +1420,13 @@ def retrieve_document_sources(
 # ============================================================
 
 def generate_document_answer(
-    sources: list[ChatSource]
+    sources: list[ChatSource],
 ) -> str:
-    """
-    Generate a concise document response.
-
-    Retrieved passages are returned separately
-    through ChatResponse.sources.
-
-    This prevents duplicate evidence in Angular.
-    """
 
     if not sources:
         return (
             "I could not find sufficiently relevant "
-            "information in the uploaded policy.\\n\\n"
+            "information in the uploaded policy.\n\n"
             "Try asking a more specific question "
             "or check the original document."
         )
@@ -1460,10 +1456,271 @@ def generate_document_answer(
         f"policy {passage_word} on "
         f"{page_word} {page_labels}.\n\n"
         "Review the retrieved policy sources below "
-        "for the exact wording and page references."
+        "for exact wording and page references."
     )
 
 
+# ============================================================
+# DOCUMENT RESPONSE
+# ============================================================
+
+
+def document_response(
+    question: str,
+    search_question: str,
+    pages: list[dict[str, Any]],
+    instruction: str | None = None,
+) -> ChatResponse:
+
+    if not pages:
+        return ChatResponse(
+            question=question,
+            answer="Please upload your insurance policy PDF.",
+            response_type="document",
+            topic="policy_document",
+            document_used=False,
+        )
+
+    sources = retrieve_document_sources(
+        search_question,
+        pages,
+    )
+
+    if not sources:
+        return ChatResponse(
+            question=question,
+            answer=generate_document_answer([]),
+            response_type="document",
+            sources=[],
+            topic="policy_document",
+            document_used=True,
+        )
+
+    answer = generate_document_answer(sources)
+
+    # Evidence-aware explanations use actual retrieved text.
+    if instruction in {"simple", "short", "more", "example"}:
+
+        primary = sources[0]
+        evidence = re.sub(
+            r"\s+",
+            " ",
+            primary.text,
+        ).strip()
+
+        normalized = correct_spelling(evidence)
+
+        # Extract a duration only if present in the evidence.
+        duration_match = re.search(
+            r"\b(\d+(?:\.\d+)?)\s*[- ]?\s*"
+            r"(days?|months?|years?)\b",
+            evidence,
+            re.IGNORECASE,
+        )
+
+        duration = (
+            duration_match.group(0)
+            if duration_match
+            else None
+        )
+
+        is_preexisting = (
+            "pre existing" in normalized
+            or "preexisting" in normalized
+        )
+
+        is_waiting = (
+            "waiting period" in normalized
+        )
+
+        is_copayment = (
+            "copayment" in normalized
+            or "co payment" in normalized
+        )
+
+        is_fictional = any(
+            word in normalized
+            for word in (
+                "fictional",
+                "invented",
+                "illustrative",
+                "testing",
+                "demonstration",
+            )
+        )
+
+        qualifier = (
+            "fictional "
+            if is_fictional
+            else ""
+        )
+
+        if is_preexisting and duration:
+            summary = (
+                "The uploaded policy mentions a "
+                f"{qualifier}{duration} waiting period "
+                "for pre-existing conditions."
+            )
+
+        elif is_waiting and duration:
+            summary = (
+                "The uploaded policy mentions a "
+                f"{qualifier}{duration} waiting period."
+            )
+
+        elif is_copayment:
+            percentage = re.search(
+                r"\b\d+(?:\.\d+)?\s*%",
+                evidence,
+            )
+
+            if percentage:
+                summary = (
+                    "The uploaded policy mentions "
+                    f"a co-payment of {percentage.group(0)}."
+                )
+            else:
+                summary = (
+                    "The uploaded policy contains "
+                    "co-payment information."
+                )
+
+        else:
+            # No unsupported interpretation.
+            summary = (
+                "The uploaded policy states: "
+                + evidence[:350]
+            )
+
+        source_reference = (
+            f"Source: Page {primary.page}."
+        )
+
+        if instruction == "simple":
+
+            answer = (
+                summary
+                + "\n\n"
+                + "This is information found in your "
+                "document, not confirmation of coverage."
+                + "\n\n"
+                + source_reference
+            )
+
+        elif instruction == "short":
+
+            answer = (
+                summary
+                + " "
+                + source_reference
+            )
+
+        elif instruction == "more":
+
+            answer = (
+                summary
+                + "\n\n"
+                + "Relevant wording: "
+                + evidence
+                + "\n\n"
+                + source_reference
+                + "\n\n"
+                + "Check the original policy for "
+                "conditions and exceptions."
+            )
+
+        elif instruction == "example":
+
+            answer = (
+                "For illustration, a waiting period "
+                "can affect when certain benefits "
+                "become available. This does not "
+                "establish your eligibility."
+                + "\n\n"
+                + summary
+                + "\n\n"
+                + source_reference
+            )
+
+    return ChatResponse(
+        question=question,
+        answer=answer,
+        response_type="document",
+        sources=sources,
+        topic="policy_document",
+        document_used=True,
+    )
+
+
+
+# ============================================================
+# CONTEXT-AWARE RESPONSE
+# ============================================================
+
+def generate_context_response(
+    question: str,
+    history: list[ChatHistoryMessage],
+    pages: list[dict[str, Any]] | None = None,
+) -> ChatResponse | None:
+
+    instruction = detect_context_instruction(question)
+
+    if not instruction:
+        return None
+
+    previous = previous_user_question(history)
+
+    if (
+        pages
+        and previous
+        and (
+            is_document_question(previous)
+            or is_follow_up(previous)
+        )
+    ):
+        search_question = resolve_follow_up(
+            correct_spelling(previous),
+            history[:-1],
+        )
+
+        return document_response(
+            question,
+            search_question,
+            pages,
+            instruction,
+        )
+
+    topic = get_previous_topic(history)
+
+    if topic:
+        information = get_topic_information(topic)
+
+        if information:
+            response_type = (
+                "general"
+                if topic in INSURANCE_KNOWLEDGE
+                else "guidance"
+            )
+
+            return ChatResponse(
+                question=question,
+                answer=information.get(
+                    instruction,
+                    information["answer"],
+                ),
+                response_type=response_type,
+                topic=topic,
+            )
+
+    return ChatResponse(
+        question=question,
+        answer=(
+            "What would you like me to explain?\n\n"
+            "You can ask about an insurance term "
+            "or your uploaded policy."
+        ),
+        response_type="fallback",
+    )
 
 
 # ============================================================
@@ -1471,30 +1728,26 @@ def generate_document_answer(
 # ============================================================
 
 def generate_rule_based_response(
-    question: str
+    question: str,
 ) -> ChatResponse | None:
 
-    identified = identify_topic(
-        question
-    )
+    identified = identify_topic(question)
 
     if not identified:
         return None
 
     topic, response_type = identified
 
-    information = get_topic_information(
-        topic
-    )
+    information = get_topic_information(topic)
 
-    if not information:
+    if information is None:
         return None
 
     return ChatResponse(
         question=question,
         answer=information["answer"],
         response_type=response_type,
-        topic=topic
+        topic=topic,
     )
 
 
@@ -1503,7 +1756,7 @@ def generate_rule_based_response(
 # ============================================================
 
 def generate_fallback_response(
-    question: str
+    question: str,
 ) -> ChatResponse:
 
     return ChatResponse(
@@ -1512,17 +1765,13 @@ def generate_fallback_response(
             "I can help you understand insurance "
             "and use AI Health Guardian.\n\n"
 
-            "Try asking:\n"
-            "- How does this platform work?\n"
-            "- What is co-payment?\n"
-            "- What is a waiting period?\n"
-            "- My claim was rejected. What should I do?\n"
-            "- How can I compare policies?\n\n"
+            "Try asking about co-payment, waiting periods, "
+            "claim rejection, or how this platform works.\n\n"
 
             "You can also upload a policy PDF "
-            "and ask questions about its contents."
+            "for document-specific questions."
         ),
-        response_type="fallback"
+        response_type="fallback",
     )
 
 
@@ -1533,7 +1782,7 @@ def generate_fallback_response(
 def generate_chat_response(
     question: str,
     history: list[ChatHistoryMessage] | None = None,
-    pages: list[dict[str, Any]] | None = None
+    pages: list[dict[str, Any]] | None = None,
 ) -> ChatResponse:
 
     question = question.strip()
@@ -1554,9 +1803,7 @@ def generate_chat_response(
 
     pages = pages or []
 
-    corrected_question = correct_spelling(
-        question
-    )
+    corrected = correct_spelling(question)
 
     # ========================================================
     # CONTEXT-AWARE INSTRUCTIONS
@@ -1564,55 +1811,40 @@ def generate_chat_response(
 
     context_response = generate_context_response(
         question,
-        history
+        history,
+        pages,
     )
 
-    if context_response:
+    if context_response is not None:
         return context_response
 
     # ========================================================
-    # FOLLOW-UP RESOLUTION
+    # DOCUMENT FOLLOW-UP QUESTIONS
     # ========================================================
 
-    resolved_question = resolve_follow_up(
-        corrected_question,
+    previous_document = prior_document_question(
         history
     )
 
-    # ========================================================
-    # DOCUMENT QUESTIONS
-    # ========================================================
+    follow_up = is_follow_up(corrected)
 
-    if is_document_question(resolved_question):
-
-        if not pages:
-
-            return ChatResponse(
-                question=question,
-                answer=(
-                    "Please upload your insurance policy PDF "
-                    "so I can search its contents and show "
-                    "relevant source page references."
-                ),
-                response_type="document",
-                topic="policy_document",
-                document_used=False
-            )
-
-        sources = retrieve_document_sources(
-            resolved_question,
+    if (
+        is_document_question(corrected)
+        or (
             pages
+            and follow_up
+            and previous_document
+        )
+    ):
+        resolved = resolve_follow_up(
+            corrected,
+            history,
         )
 
-        return ChatResponse(
-            question=question,
-            answer=generate_document_answer(
-                sources
-            ),
-            response_type="document",
-            sources=sources,
-            topic="policy_document",
-            document_used=True
+        return document_response(
+            question,
+            resolved,
+            pages,
         )
 
     # ========================================================
@@ -1620,39 +1852,33 @@ def generate_chat_response(
     # ========================================================
 
     response = generate_rule_based_response(
-        corrected_question
+        corrected
     )
 
-    if response:
-
+    if response is not None:
         return response.model_copy(
             update={"question": question}
         )
 
     # ========================================================
-    # OPTIONAL DOCUMENT SEARCH
+    # OPTIONAL DOCUMENT RETRIEVAL
     # ========================================================
 
     if pages:
-
         sources = retrieve_document_sources(
-            resolved_question,
-            pages
+            corrected,
+            pages,
         )
 
         if sources:
-
-            return ChatResponse(
-                question=question,
-                answer=generate_document_answer(
-                    sources
-                ),
-                response_type="document",
-                sources=sources,
-                topic="policy_document",
-                document_used=True
+            return document_response(
+                question,
+                corrected,
+                pages,
             )
 
-    return generate_fallback_response(
-        question
-    )
+    # ========================================================
+    # FALLBACK
+    # ========================================================
+
+    return generate_fallback_response(question)

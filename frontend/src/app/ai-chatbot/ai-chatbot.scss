@@ -788,3 +788,43 @@ app-root {
   min-height: 100vh;
   background-color: #030817;
 }
+/* =====================================================
+   CLICKABLE POLICY SOURCE REFERENCES
+===================================================== */
+
+.source-page-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 7px 10px;
+
+  border: 1px solid #bfdbfe;
+  border-radius: 7px;
+
+  background: #eff6ff;
+  color: #1d4ed8;
+
+  font-size: 11px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.source-page-link:hover {
+  background: #dbeafe;
+  border-color: #60a5fa;
+}
+
+.source-page-link:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.source-page-link span {
+  font-size: 13px;
+}

@@ -327,9 +327,16 @@
 
                   <div class="source-item">
 
-                    <span class="source-page">
-                      Page {{ source.page }}
-                    </span>
+                    <button
+  type="button"
+  class="source-page-link"
+  (click)="openSourcePage(source.page)"
+  [attr.aria-label]="'Open original policy at page ' + source.page"
+  title="View this page in the original PDF"
+>
+  📄 Page {{ source.page }}
+  <span aria-hidden="true">↗</span>
+</button>
 
                     <p>{{ source.text }}</p>
 

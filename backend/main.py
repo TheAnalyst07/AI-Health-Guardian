@@ -1,21 +1,16 @@
 """
-AI Health Guardian v3.8
-Policy Analysis and BM25 Document Retrieval
+AI Health Guardian v3.9
+Policy Analysis and Evidence-Based Retrieval
 
 Features:
-- PDF validation and extraction
-- Structured policy information extraction
-- Additional policy condition extraction
-- Policy document identification
-- Improved BM25 retrieval
-- Query intent recognition
+- PDF validation and text extraction
+- Structured insurance policy extraction
+- Policy identification
+- Sentence-aware document chunking
+- BM25 retrieval
+- Query intent filtering
 - Medical condition matching
-- Relevance filtering
-- Duplicate passage removal
 - Source page references
-
-Compatible with existing FastAPI endpoints and
-the hybrid insurance chatbot.
 """
 
 import math
@@ -31,7 +26,7 @@ from fastapi import (
     File,
     Form,
     HTTPException,
-    UploadFile
+    UploadFile,
 )
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -43,18 +38,18 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
     title="AI Health Guardian API",
-    version="1.8.0"
+    version="1.9.0",
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:4200",
-        "http://127.0.0.1:4200"
+        "http://127.0.0.1:4200",
     ],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
 
@@ -65,10 +60,11 @@ app.add_middleware(
 MAX_FILE_SIZE = 10 * 1024 * 1024
 MAX_PAGES = 100
 
+MAX_CHUNK_LENGTH = 1200
+MIN_CHUNK_LENGTH = 15
+
 BM25_K1 = 1.5
 BM25_B = 0.75
-
-MAX_CHUNK_LENGTH = 1200
 
 MIN_BM25_SCORE = 0.1
 RELATIVE_SCORE_THRESHOLD = 0.45
@@ -87,7 +83,7 @@ STOP_WORDS = {
     "be", "it", "there", "any", "please",
     "tell", "explain", "show", "give",
     "according", "say", "mentioned", "mention",
-    "information", "details"
+    "information", "details",
 }
 
 
@@ -126,10 +122,8 @@ SYNONYMS = {
     "diseases": "disease",
     "conditions": "condition",
 
-    "preexisting": "preexisting",
-
     "limits": "limit",
-    "deductions": "deduction"
+    "deductions": "deduction",
 }
 
 
@@ -148,7 +142,7 @@ SPECIFIC_MEDICAL_TERMS = {
     "maternity",
     "cosmetic",
     "joint",
-    "replacement"
+    "replacement",
 }
 
 GENERIC_MEDICAL_TERMS = {
@@ -157,103 +151,84 @@ GENERIC_MEDICAL_TERMS = {
     "treatment",
     "hospitalization",
     "illness",
-    "accident"
+    "accident",
 }
 
 
 # ============================================================
-# QUERY INTENT CONFIGURATION
+# QUERY INTENTS
 # ============================================================
 
 INTENT_TERMS = {
-
     "waiting_period": {
-        "wait",
-        "period",
-        "preexisting",
-        "disease",
-        "condition"
+        "wait", "period", "preexisting",
+        "disease", "condition",
     },
 
     "co_payment": {
-        "copayment",
-        "member",
-        "share",
-        "percentage"
+        "copayment", "member", "share", "percentage",
     },
 
     "room_rent": {
-        "accommodation",
-        "limit",
-        "category",
-        "allowance"
+        "accommodation", "limit",
+        "category", "allowance",
     },
 
     "exclusions": {
-        "exclusion",
-        "coverage",
-        "excluded"
+        "exclusion", "coverage",
     },
 
     "sum_insured": {
-        "sum",
-        "insurance",
-        "coverage",
-        "limit"
+        "sum", "insurance", "coverage", "limit",
     },
 
     "policy_dates": {
-        "start",
-        "end",
-        "expiry",
-        "commencement",
-        "date"
-    }
+        "start", "end", "expiry",
+        "commencement", "date",
+    },
 }
 
-
 INTENT_PHRASES = {
-
     "waiting_period": [
         "waiting period",
         "initial waiting",
         "pre existing",
         "preexisting",
-        "wait period"
+        "wait period",
     ],
 
     "co_payment": [
         "co payment",
         "copayment",
         "co pay",
-        "member share"
+        "member share",
     ],
 
     "room_rent": [
         "room rent",
         "room limit",
         "room category",
-        "accommodation allowance"
+        "accommodation allowance",
     ],
 
     "exclusions": [
         "exclusion",
         "excluded",
-        "not covered"
+        "not covered",
     ],
 
     "sum_insured": [
         "sum insured",
         "coverage amount",
-        "coverage limit"
+        "coverage limit",
     ],
 
     "policy_dates": [
         "policy start date",
         "policy end date",
         "policy expiry",
-        "policy commencement"
-    ]
+        "policy commencement",
+    ],
 }
 
 
@@ -263,20 +238,16 @@ INTENT_PHRASES = {
 
 @app.get("/")
 def home():
-
     return {
-        "message": (
-            "AI Health Guardian Backend Running Successfully"
-        )
+        "message": "AI Health Guardian Backend Running Successfully"
     }
 
 
 @app.get("/health")
 def health_check():
-
     return {
         "status": "healthy",
-        "application": "AI Health Guardian"
+        "application": "AI Health Guardian",
     }
 
 
@@ -292,64 +263,52 @@ async def extract_pdf(
         not file.filename
         or not file.filename.lower().endswith(".pdf")
     ):
-
         raise HTTPException(
             status_code=400,
-            detail="Only PDF files are allowed"
+            detail="Only PDF files are allowed",
         )
 
     try:
-
-        content = await file.read(
-            MAX_FILE_SIZE + 1
-        )
+        content = await file.read(MAX_FILE_SIZE + 1)
 
         if len(content) > MAX_FILE_SIZE:
-
             raise HTTPException(
                 status_code=413,
-                detail="File size must not exceed 10 MB"
+                detail="File size must not exceed 10 MB",
             )
 
         if not content.startswith(b"%PDF-"):
-
             raise HTTPException(
                 status_code=400,
-                detail="Invalid PDF file"
+                detail="Invalid PDF file",
             )
 
         with pymupdf.open(
             stream=content,
-            filetype="pdf"
+            filetype="pdf",
         ) as document:
 
             if document.needs_pass:
-
                 raise HTTPException(
                     status_code=400,
-                    detail=(
-                        "Password-protected PDFs "
-                        "are not supported"
-                    )
+                    detail="Password-protected PDFs are not supported",
                 )
 
             if document.page_count > MAX_PAGES:
-
                 raise HTTPException(
                     status_code=400,
-                    detail="PDF must not exceed 100 pages"
+                    detail="PDF must not exceed 100 pages",
                 )
 
             pages = []
 
             for page_number, page in enumerate(
                 document,
-                start=1
+                start=1,
             ):
-
                 pages.append({
                     "page": page_number,
-                    "text": page.get_text(sort=True)
+                    "text": page.get_text(sort=True),
                 })
 
             return pages
@@ -358,34 +317,27 @@ async def extract_pdf(
         raise
 
     except Exception as error:
-
         raise HTTPException(
             status_code=400,
-            detail="Unable to process PDF"
+            detail="Unable to process PDF",
         ) from error
 
     finally:
         await file.close()
 
 
-# ============================================================
-# POLICY UPLOAD
-# ============================================================
-
 @app.post("/upload-policy")
 async def upload_policy(
     file: UploadFile = File(...)
 ):
-
     filename = file.filename
-
     pages = await extract_pdf(file)
 
     return {
         "filename": filename,
         "total_pages": len(pages),
         "pages": pages,
-        "message": "Policy PDF processed successfully"
+        "message": "Policy PDF processed successfully",
     }
 
 
@@ -393,124 +345,100 @@ async def upload_policy(
 # STRUCTURED FIELD EXTRACTION
 # ============================================================
 
-def find_field(
-    pages: list[dict[str, Any]],
-    patterns: list[str]
-) -> dict[str, Any]:
+def find_field(pages, patterns):
 
     for page in pages:
-
         for pattern in patterns:
-
             match = re.search(
                 pattern,
                 page["text"],
-                re.IGNORECASE | re.MULTILINE
+                re.IGNORECASE | re.MULTILINE,
             )
 
             if match:
-
                 return {
                     "value": match.group(1).strip(),
-                    "page": page["page"]
+                    "page": page["page"],
                 }
 
     return {
         "value": None,
-        "page": None
+        "page": None,
     }
 
 
-def find_all_fields(
-    pages: list[dict[str, Any]],
-    patterns: list[str]
-) -> list[dict[str, Any]]:
+def find_all_fields(pages, patterns):
 
     results = []
     seen = set()
 
     for page in pages:
-
         for pattern in patterns:
 
             for match in re.finditer(
                 pattern,
                 page["text"],
-                re.IGNORECASE | re.MULTILINE
+                re.IGNORECASE | re.MULTILINE,
             ):
-
                 value = match.group(1).strip()
-
-                key = (
-                    page["page"],
-                    value.lower()
-                )
+                key = (page["page"], value.lower())
 
                 if value and key not in seen:
-
                     seen.add(key)
-
                     results.append({
                         "value": value,
-                        "page": page["page"]
+                        "page": page["page"],
                     })
 
     return results
 
 
-# ============================================================
-# POLICY INFORMATION
-# ============================================================
-
-def extract_policy_information(
-    pages: list[dict[str, Any]]
-) -> dict[str, Any]:
+def extract_policy_information(pages):
 
     fields = {
-
         "insurance_company": [
-            r"^(?:Insurance Company|Insurer Name|Insurer)\s*:\s*([^\r\n]+)"
+            r"^(?:Insurance Company|Insurer Name|Insurer)\s*:\s*([^\r\n]+)",
         ],
 
         "policy_number": [
-            r"^(?:Policy Number|Policy No\.?|Policy ID|Policy Reference)\s*:\s*([^\r\n]+)"
+            r"^(?:Policy Number|Policy No\.?|Policy ID|Policy Reference)\s*:\s*([^\r\n]+)",
         ],
 
         "sum_insured": [
-            r"^(?:Sum Insured|Coverage Amount|Annual coverage limit)\s*:\s*(?:Rs\.?|INR|₹)?[ \t]*([\d,.]+)"
+            r"^(?:Sum Insured|Coverage Amount|Annual coverage limit)\s*:\s*(?:Rs\.?|INR|₹)?[ \t]*([\d,.]+)",
         ],
 
         "policy_start_date": [
             r"^(?:Policy Start Date|Policy Commencement Date)\s*:\s*([^\r\n]+)",
-            r"^Period of Insurance\s*:\s*(.+?)\s+to\s+.+$"
+            r"^Period of Insurance\s*:\s*(.+?)\s+to\s+.+$",
         ],
 
         "policy_end_date": [
             r"^(?:Policy End Date|Policy Expiry Date)\s*:\s*([^\r\n]+)",
-            r"^Period of Insurance\s*:\s*.+?\s+to\s+(.+)$"
+            r"^Period of Insurance\s*:\s*.+?\s+to\s+(.+)$",
         ],
 
         "waiting_period": [
             r"^(?:Waiting Period|Pre-existing Disease Waiting Period)\s*:\s*([^\r\n]+)",
             r"^Initial waiting period\s*:\s*([^\r\n]+)",
             r"^Pre-existing conditions\s*:\s*([^\r\n]+)",
-            r"^Specific procedures\s*:\s*([^\r\n]+)"
+            r"^Specific procedures\s*:\s*([^\r\n]+)",
         ],
 
         "co_payment": [
             r"^(?:Co-payment|Co-pay)\s*:\s*([^\r\n]+)",
-            r"^Member share\s*:\s*([^\r\n]+)"
+            r"^Member share\s*:\s*([^\r\n]+)",
         ],
 
         "room_rent_limit": [
             r"^(?:Room Rent Limit|Room Rent Capping)\s*:\s*([^\r\n]+)",
-            r"^Accommodation allowance\s*:\s*([^\r\n]+)"
+            r"^Accommodation allowance\s*:\s*([^\r\n]+)",
         ],
 
         "exclusions": [
             r"^(?:Exclusions|Major Exclusions)\s*:\s*([^\r\n]+)",
-            r"^([^\r\n]*\b(?:is excluded|are excluded)\b[^\r\n]*)$"
-        ]
+            r"^([^\r\n]*\b(?:is excluded|are excluded)\b[^\r\n]*)$",
+        ],
     }
 
     return {
@@ -519,45 +447,36 @@ def extract_policy_information(
     }
 
 
-# ============================================================
-# MULTIPLE POLICY CONDITIONS
-# ============================================================
-
-def extract_multiple_conditions(
-    pages: list[dict[str, Any]]
-) -> dict[str, Any]:
+def extract_multiple_conditions(pages):
 
     waiting_patterns = [
         r"^Initial waiting period\s*:\s*([^\r\n]+)",
         r"^Pre-existing conditions\s*:\s*([^\r\n]+)",
-        r"^Specific procedures\s*:\s*([^\r\n]+)"
+        r"^Specific procedures\s*:\s*([^\r\n]+)",
     ]
 
     exclusion_patterns = [
         r"^(?:Exclusions|Major Exclusions)\s*:\s*([^\r\n]+)",
-        r"^([^\r\n]*\b(?:is excluded|are excluded)\b[^\r\n]*)$"
+        r"^([^\r\n]*\b(?:is excluded|are excluded)\b[^\r\n]*)$",
     ]
 
     return {
         "waiting_periods": find_all_fields(
             pages,
-            waiting_patterns
+            waiting_patterns,
         ),
-
         "exclusions": find_all_fields(
             pages,
-            exclusion_patterns
-        )
+            exclusion_patterns,
+        ),
     }
 
 
 # ============================================================
-# POLICY DOCUMENT IDENTIFICATION
+# POLICY IDENTIFICATION
 # ============================================================
 
-def is_potential_policy(
-    pages: list[dict[str, Any]]
-) -> bool:
+def is_potential_policy(pages):
 
     text = "\n".join(
         str(page.get("text", ""))
@@ -573,7 +492,7 @@ def is_potential_policy(
         "waiting period",
         "insurer",
         "policy reference",
-        "coverage limit"
+        "coverage limit",
     ]
 
     matches = sum(
@@ -584,21 +503,14 @@ def is_potential_policy(
     return matches >= 2
 
 
-# ============================================================
-# POLICY ANALYSIS ENDPOINT
-# ============================================================
-
 @app.post("/analyze-policy")
 async def analyze_policy(
     file: UploadFile = File(...)
 ):
-
     filename = file.filename
-
     pages = await extract_pdf(file)
 
     if not is_potential_policy(pages):
-
         return {
             "filename": filename,
             "is_insurance_document": False,
@@ -607,7 +519,7 @@ async def analyze_policy(
                 "identified as a health insurance policy."
             ),
             "policy_information": None,
-            "additional_conditions": None
+            "additional_conditions": None,
         }
 
     return {
@@ -615,50 +527,39 @@ async def analyze_policy(
         "is_insurance_document": True,
         "message": (
             "Potential insurance policy detected. "
-            "Please verify extracted values "
-            "against the document."
+            "Please verify extracted values against the document."
         ),
-        "policy_information": extract_policy_information(
-            pages
-        ),
-        "additional_conditions": extract_multiple_conditions(
-            pages
-        )
+        "policy_information": extract_policy_information(pages),
+        "additional_conditions": extract_multiple_conditions(pages),
     }
 
 
 # ============================================================
-# TOKEN NORMALIZATION
+# TOKENIZATION
 # ============================================================
 
-def normalize_tokens(
-    text: str
-) -> list[str]:
-
+def normalize_tokens(text: str) -> list[str]:
     text = text.lower()
 
     text = re.sub(
         r"\bco[\s-]?payment\b",
         "copayment",
-        text
+        text,
     )
 
     text = re.sub(
         r"\bco[\s-]?pay\b",
         "copayment",
-        text
+        text,
     )
 
     text = re.sub(
         r"\bpre[\s-]?existing\b",
         "preexisting",
-        text
+        text,
     )
 
-    words = re.findall(
-        r"[a-z]+",
-        text
-    )
+    words = re.findall(r"[a-z]+", text)
 
     tokens = []
 
@@ -667,10 +568,7 @@ def normalize_tokens(
         if word in STOP_WORDS:
             continue
 
-        normalized = SYNONYMS.get(
-            word,
-            word
-        )
+        normalized = SYNONYMS.get(word, word)
 
         if normalized not in STOP_WORDS:
             tokens.append(normalized)
@@ -679,30 +577,16 @@ def normalize_tokens(
 
 
 # ============================================================
-# QUERY INTENT DETECTION
+# QUERY INTENT
 # ============================================================
 
-def detect_query_intent(
-    question: str
-) -> str | None:
+def detect_query_intent(question: str) -> str | None:
 
-    normalized = question.lower()
-
-    normalized = normalized.replace(
-        "-",
-        " "
-    )
-
-    normalized = re.sub(
-        r"\s+",
-        " ",
-        normalized
-    )
+    normalized = question.lower().replace("-", " ")
+    normalized = re.sub(r"\s+", " ", normalized)
 
     for intent, phrases in INTENT_PHRASES.items():
-
         for phrase in phrases:
-
             if phrase in normalized:
                 return intent
 
@@ -710,19 +594,135 @@ def detect_query_intent(
 
 
 # ============================================================
-# DOCUMENT CHUNKING
+# SENTENCE-AWARE CHUNKING
 # ============================================================
+
+def is_heading_line(line: str) -> bool:
+
+    cleaned = line.strip()
+
+    if not cleaned:
+        return False
+
+    if cleaned.lower().startswith("section "):
+        return True
+
+    if cleaned.isupper() and len(cleaned) < 100:
+        return True
+
+    return False
+
+
+def is_field_line(line: str) -> bool:
+
+    return bool(
+        re.match(
+            r"^[A-Za-z][A-Za-z0-9 /()&-]{2,65}\s*:",
+            line,
+        )
+    )
+
+
+def split_long_passage(text: str) -> list[str]:
+    """
+    Split oversized passages while preferring
+    sentence boundaries.
+
+    No text is invented or discarded.
+    """
+
+    text = re.sub(r"\s+", " ", text).strip()
+
+    if not text:
+        return []
+
+    if len(text) <= MAX_CHUNK_LENGTH:
+        return [text]
+
+    sentences = re.split(
+        r"(?<=[.!?])\s+(?=[A-Z0-9])",
+        text,
+    )
+
+    pieces = []
+    current = ""
+
+    for sentence in sentences:
+
+        if len(sentence) > MAX_CHUNK_LENGTH:
+
+            if current:
+                pieces.append(current)
+                current = ""
+
+            remaining = sentence
+
+            while len(remaining) > MAX_CHUNK_LENGTH:
+
+                split_at = remaining.rfind(
+                    " ",
+                    0,
+                    MAX_CHUNK_LENGTH + 1,
+                )
+
+                if split_at <= 0:
+                    split_at = MAX_CHUNK_LENGTH
+
+                pieces.append(
+                    remaining[:split_at].strip()
+                )
+
+                remaining = remaining[split_at:].strip()
+
+            if remaining:
+                current = remaining
+
+            continue
+
+        candidate = (
+            f"{current} {sentence}".strip()
+            if current
+            else sentence
+        )
+
+        if len(candidate) > MAX_CHUNK_LENGTH:
+
+            if current:
+                pieces.append(current)
+
+            current = sentence
+
+        else:
+            current = candidate
+
+    if current:
+        pieces.append(current)
+
+    return [piece for piece in pieces if piece]
+
 
 def create_chunks(
     pages: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
+    """
+    Create sentence-aware policy passages.
+
+    Continuation lines are joined when they belong
+    to the same sentence.
+
+    Field lines remain separate.
+
+    Page references are preserved.
+    """
 
     chunks = []
 
     for page in pages:
 
+        page_number = page["page"]
+
         lines = [
-            line.strip()
+            re.sub(r"\s+", " ", line).strip()
             for line in str(
                 page.get("text", "")
             ).splitlines()
@@ -730,64 +730,69 @@ def create_chunks(
         ]
 
         current_heading = ""
+        current_passage = ""
+
+        def flush_passage() -> None:
+            nonlocal current_passage
+
+            if not current_passage:
+                return
+
+            for part in split_long_passage(
+                current_passage
+            ):
+                if len(part) >= MIN_CHUNK_LENGTH:
+                    chunks.append({
+                        "page": page_number,
+                        "text": part,
+                        "context": current_heading,
+                    })
+
+            current_passage = ""
 
         for line in lines:
 
-            is_heading = (
-                line.lower().startswith("section ")
-                or (
-                    line.isupper()
-                    and len(line) < 100
-                )
-            )
-
-            if is_heading:
-
+            if is_heading_line(line):
+                flush_passage()
                 current_heading = line
                 continue
 
-            if len(line) < 15:
+            if is_field_line(line):
+                flush_passage()
+
+                for part in split_long_passage(line):
+                    if len(part) >= MIN_CHUNK_LENGTH:
+                        chunks.append({
+                            "page": page_number,
+                            "text": part,
+                            "context": current_heading,
+                        })
+
                 continue
 
-            # Keep the original text for evidence.
-            # Long lines are split at word boundaries.
+            if not current_passage:
+                current_passage = line
+                continue
 
-            remaining = line
+            # Join continuation lines when the previous
+            # line does not end with sentence punctuation.
+            previous_ends_sentence = bool(
+                re.search(r'[.!?]["\']?$', current_passage)
+            )
 
-            while len(remaining) > MAX_CHUNK_LENGTH:
+            if previous_ends_sentence:
+                flush_passage()
+                current_passage = line
+            else:
+                # Handle words split by a PDF line break.
+                if current_passage.endswith("-"):
+                    current_passage = (
+                        current_passage[:-1] + line
+                    )
+                else:
+                    current_passage += " " + line
 
-                split_position = remaining.rfind(
-                    " ",
-                    0,
-                    MAX_CHUNK_LENGTH
-                )
-
-                if split_position <= 0:
-                    split_position = MAX_CHUNK_LENGTH
-
-                part = remaining[
-                    :split_position
-                ].strip()
-
-                if part:
-
-                    chunks.append({
-                        "page": page["page"],
-                        "text": part,
-                        "context": current_heading
-                    })
-
-                remaining = remaining[
-                    split_position:
-                ].strip()
-
-            if len(remaining) >= 15:
-
-                chunks.append({
-                    "page": page["page"],
-                    "text": remaining,
-                    "context": current_heading
-                })
+        flush_passage()
 
     return chunks
 
@@ -798,120 +803,77 @@ def create_chunks(
 
 def calculate_intent_relevance(
     intent: str | None,
-    tokens: list[str]
+    tokens: list[str],
 ) -> float:
 
     if intent is None:
         return 0.0
 
-    expected_terms = INTENT_TERMS.get(
-        intent,
-        set()
-    )
+    expected = INTENT_TERMS.get(intent, set())
 
-    if not expected_terms:
+    if not expected:
         return 0.0
 
-    token_set = set(tokens)
+    matched = set(tokens) & expected
 
-    matching_terms = (
-        token_set & expected_terms
-    )
-
-    return (
-        len(matching_terms)
-        / len(expected_terms)
-    )
+    return len(matched) / len(expected)
 
 
 # ============================================================
-# IMPROVED BM25 RETRIEVAL
+# BM25 RETRIEVAL
 # ============================================================
 
 def retrieve_relevant_chunks(
     question: str,
     chunks: list[dict[str, Any]],
-    limit: int = 5
+    limit: int = 5,
 ) -> list[dict[str, Any]]:
 
-    if limit <= 0:
+    if limit <= 0 or not chunks:
         return []
 
-    query_tokens = normalize_tokens(
-        question
-    )
+    query_tokens = normalize_tokens(question)
 
-    if not query_tokens or not chunks:
+    if not query_tokens:
         return []
 
-    query_terms = set(
-        query_tokens
-    )
-
-    query_intent = detect_query_intent(
-        question
-    )
+    query_terms = set(query_tokens)
+    query_intent = detect_query_intent(question)
 
     specific_terms = (
         query_terms & SPECIFIC_MEDICAL_TERMS
     )
 
-    # ========================================================
-    # TOKENIZE DOCUMENTS
-    # ========================================================
-
-    tokenized_documents = []
-
-    for chunk in chunks:
-
-        searchable_text = (
+    documents = [
+        normalize_tokens(
             str(chunk.get("context", ""))
             + " "
             + str(chunk.get("text", ""))
         )
+        for chunk in chunks
+    ]
 
-        tokenized_documents.append(
-            normalize_tokens(searchable_text)
-        )
+    document_count = len(documents)
 
-    document_count = len(
-        tokenized_documents
+    total_length = sum(
+        len(tokens) for tokens in documents
     )
 
-    if document_count == 0:
+    if not document_count or not total_length:
         return []
 
-    total_tokens = sum(
-        len(tokens)
-        for tokens in tokenized_documents
-    )
-
-    if total_tokens == 0:
-        return []
-
-    average_length = (
-        total_tokens / document_count
-    )
-
-    # ========================================================
-    # DOCUMENT FREQUENCY
-    # ========================================================
+    average_length = total_length / document_count
 
     document_frequency = Counter()
 
-    for tokens in tokenized_documents:
+    for tokens in documents:
+        document_frequency.update(set(tokens))
 
-        document_frequency.update(
-            set(tokens)
-        )
-
-    # ========================================================
-    # SPECIFIC MEDICAL CONDITION FILTER
-    # ========================================================
-
+    # Require explicit mention of a specific
+    # medical condition in the retrieved passage.
     if specific_terms:
 
-        specific_match_exists = any(
+        condition_exists = any(
             specific_terms & set(
                 normalize_tokens(
                     str(chunk.get("text", ""))
@@ -920,36 +882,22 @@ def retrieve_relevant_chunks(
             for chunk in chunks
         )
 
-        # Do not return generic coverage passages
-        # as evidence for an unmentioned condition.
-        if not specific_match_exists:
+        if not condition_exists:
             return []
-
-    # ========================================================
-    # SCORE DOCUMENT CHUNKS
-    # ========================================================
 
     results = []
 
-    for chunk, tokens in zip(
-        chunks,
-        tokenized_documents
-    ):
+    for chunk, tokens in zip(chunks, documents):
 
         if not tokens:
             continue
 
         token_set = set(tokens)
-
-        matched_terms = (
-            query_terms & token_set
-        )
+        matched_terms = query_terms & token_set
 
         if not matched_terms:
             continue
 
-        # Medical conditions must appear in the
-        # actual passage, not only in its heading.
         passage_tokens = set(
             normalize_tokens(
                 str(chunk.get("text", ""))
@@ -957,26 +905,21 @@ def retrieve_relevant_chunks(
         )
 
         if specific_terms:
-
             if not (
                 specific_terms & passage_tokens
             ):
                 continue
 
-        # ====================================================
-        # INTENT FILTERING
-        # ====================================================
-
         intent_relevance = calculate_intent_relevance(
             query_intent,
-            list(passage_tokens)
+            list(passage_tokens),
         )
 
         if query_intent is not None:
 
             expected_terms = INTENT_TERMS.get(
                 query_intent,
-                set()
+                set(),
             )
 
             if not (
@@ -984,24 +927,14 @@ def retrieve_relevant_chunks(
             ):
                 continue
 
-        # ====================================================
-        # BM25 SCORE
-        # ====================================================
-
-        token_counts = Counter(
-            tokens
-        )
-
-        document_length = len(
-            tokens
-        )
+        token_counts = Counter(tokens)
+        document_length = len(tokens)
 
         score = 0.0
 
         for term in matched_terms:
 
             frequency = token_counts[term]
-
             df = document_frequency[term]
 
             idf = math.log(
@@ -1038,32 +971,14 @@ def retrieve_relevant_chunks(
         if score <= 0:
             continue
 
-        # ====================================================
-        # QUERY COVERAGE BONUS
-        # ====================================================
-
         coverage_ratio = (
-            len(matched_terms)
-            / len(query_terms)
+            len(matched_terms) / len(query_terms)
         )
 
-        score *= (
-            1 + 0.5 * coverage_ratio
-        )
-
-        # ====================================================
-        # INTENT BONUS
-        # ====================================================
+        score *= 1 + 0.5 * coverage_ratio
 
         if query_intent is not None:
-
-            score *= (
-                1 + intent_relevance
-            )
-
-        # ====================================================
-        # SOURCE TEXT
-        # ====================================================
+            score *= 1 + intent_relevance
 
         passage_text = str(
             chunk.get("text", "")
@@ -1075,38 +990,25 @@ def retrieve_relevant_chunks(
         results.append({
             "page": chunk["page"],
             "text": passage_text,
-            "score": round(score, 4)
+            "score": round(score, 4),
         })
-
-    # ========================================================
-    # SORT BY RELEVANCE
-    # ========================================================
 
     results.sort(
         key=lambda item: item["score"],
-        reverse=True
+        reverse=True,
     )
 
     if not results:
         return []
 
-    # ========================================================
-    # RELATIVE RELEVANCE FILTER
-    # ========================================================
-
     top_score = results[0]["score"]
 
     minimum_score = max(
         MIN_BM25_SCORE,
-        top_score * RELATIVE_SCORE_THRESHOLD
+        top_score * RELATIVE_SCORE_THRESHOLD,
     )
 
-    # ========================================================
-    # REMOVE DUPLICATES
-    # ========================================================
-
-    filtered_results = []
-
+    filtered = []
     seen = set()
 
     for result in results:
@@ -1117,89 +1019,78 @@ def retrieve_relevant_chunks(
         normalized_text = re.sub(
             r"\s+",
             " ",
-            result["text"].lower()
+            result["text"].lower(),
         ).strip()
 
         key = (
             result["page"],
-            normalized_text
+            normalized_text,
         )
 
         if key in seen:
             continue
 
         seen.add(key)
+        filtered.append(result)
 
-        filtered_results.append(
-            result
-        )
-
-        if len(filtered_results) >= limit:
+        if len(filtered) >= limit:
             break
 
-    return filtered_results
+    return filtered
 
 
 # ============================================================
-# POLICY QUESTION ANSWERING
+# POLICY Q&A ENDPOINT
 # ============================================================
 
 @app.post("/ask-policy")
 async def ask_policy(
     file: UploadFile = File(...),
-    question: str = Form(...)
+    question: str = Form(...),
 ):
 
     question = question.strip()
 
     if not question:
-
         raise HTTPException(
             status_code=400,
-            detail="Question cannot be empty"
+            detail="Question cannot be empty",
         )
 
     if len(question) > 500:
-
         raise HTTPException(
             status_code=400,
-            detail=(
-                "Question must not exceed 500 characters"
-            )
+            detail="Question must not exceed 500 characters",
         )
 
     pages = await extract_pdf(file)
 
     if not is_potential_policy(pages):
-
         return {
             "question": question,
             "answer": (
-                "The uploaded document could not "
-                "be identified as a health insurance policy."
+                "The uploaded document could not be identified "
+                "as a health insurance policy."
             ),
-            "sources": []
+            "sources": [],
         }
 
-    chunks = create_chunks(
-        pages
-    )
+    chunks = create_chunks(pages)
 
     relevant_chunks = retrieve_relevant_chunks(
         question,
         chunks,
-        limit=5
+        limit=5,
     )
 
     if not relevant_chunks:
-
         return {
             "question": question,
             "answer": (
                 "I could not find sufficiently relevant "
                 "information in the uploaded document."
             ),
-            "sources": []
+            "sources": [],
         }
 
     return {
@@ -1210,5 +1101,5 @@ async def ask_policy(
             "This retrieval system does not determine "
             "whether treatment is covered."
         ),
-        "sources": relevant_chunks
+        "sources": relevant_chunks,
     }
