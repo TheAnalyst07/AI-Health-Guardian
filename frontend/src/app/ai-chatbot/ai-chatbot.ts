@@ -83,51 +83,6 @@ interface QuickQuestion {
   styleUrl: './ai-chatbot.scss'
 })
 export class AiChatbot implements OnInit, OnDestroy {
-  // =====================================================
-// OPEN ORIGINAL PDF AT SOURCE PAGE
-// =====================================================
-
-openSourcePage(page: number): void {
-
-  const file = this.selectedPolicyFile();
-
-  if (!file) {
-    this.documentError.set(
-      'Please attach the original policy PDF to open this source.'
-    );
-    return;
-  }
-
-  if (!Number.isInteger(page) || page < 1) {
-    this.documentError.set('Invalid source page number.');
-    return;
-  }
-
-  const pdfUrl = URL.createObjectURL(file);
-
-  const viewerUrl = `${pdfUrl}#page=${page}`;
-
-  const newWindow = window.open(
-    viewerUrl,
-    '_blank',
-    'noopener,noreferrer'
-  );
-
-  if (!newWindow) {
-    URL.revokeObjectURL(pdfUrl);
-
-    this.documentError.set(
-      'Unable to open the PDF. Please allow popups for this website.'
-    );
-    return;
-  }
-
-  // Keep the object URL available while the PDF viewer
-  // loads. Revoke it after a delay to release memory.
-  setTimeout(() => {
-    URL.revokeObjectURL(pdfUrl);
-  }, 120000);
-}
 
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
@@ -151,6 +106,26 @@ openSourcePage(page: number): void {
   private routerSubscription?: Subscription;
 
   // ==========================================================
+  // DOCUMENT SECURITY
+  // ==========================================================
+
+  /*
+   * Each source-bearing assistant message is associated
+   * with the exact PDF used to generate its response.
+   *
+   * This prevents older source links from opening
+   * a newly uploaded document.
+   *
+   * Files and object URLs are retained only in memory.
+   */
+
+  private readonly messageDocuments =
+    new Map<number, File>();
+
+  private readonly documentUrls =
+    new Map<number, string>();
+
+  // ==========================================================
   // CHAT STATE
   // ==========================================================
 
@@ -166,8 +141,6 @@ openSourcePage(page: number): void {
 
   showWelcome = signal(false);
 
-  // Prevent the greeting from restarting after dismissal
-  // during the same component lifecycle.
   private welcomeCompleted = false;
 
   // ==========================================================
@@ -259,7 +232,7 @@ openSourcePage(page: number): void {
   }
 
   // ==========================================================
-  // CLEANUP
+  // COMPONENT CLEANUP
   // ==========================================================
 
   ngOnDestroy(): void {
@@ -268,6 +241,7 @@ openSourcePage(page: number): void {
 
     if (this.scrollTimer !== undefined) {
       clearTimeout(this.scrollTimer);
+      this.scrollTimer = undefined;
     }
 
     this.routerSubscription?.unsubscribe();
@@ -278,6 +252,11 @@ openSourcePage(page: number): void {
         this.handlePageScroll
       );
     }
+
+    // Release document object URLs and references.
+    this.releaseAllDocumentReferences();
+
+    this.selectedPolicyFile.set(null);
   }
 
   // ==========================================================
@@ -321,8 +300,6 @@ openSourcePage(page: number): void {
       return;
     }
 
-    // Avoid showing the popup while the visitor
-    // is already browsing lower sections.
     if (window.scrollY > 80) {
       this.welcomeCompleted = true;
       return;
@@ -359,8 +336,6 @@ openSourcePage(page: number): void {
       return;
     }
 
-    // Cancel a pending greeting if the visitor
-    // starts scrolling before it appears.
     if (
       !this.welcomeCompleted &&
       window.scrollY > 80
@@ -371,7 +346,7 @@ openSourcePage(page: number): void {
   };
 
   // ==========================================================
-  // CLEAR TIMERS
+  // CLEAR WELCOME TIMERS
   // ==========================================================
 
   private clearWelcomeTimers(): void {
@@ -480,6 +455,10 @@ openSourcePage(page: number): void {
       `Policy selected: ${file.name}\n\n` +
       'You can now ask questions about this document.'
     );
+
+    // Clear the native file input.
+    // The selected File remains in the component signal.
+    input.value = '';
   }
 
   // ==========================================================
@@ -500,6 +479,127 @@ openSourcePage(page: number): void {
       'Your policy has been removed. ' +
       'You can continue asking general insurance questions.'
     );
+
+    /*
+     * Existing source references remain associated
+     * with their original documents until chat is
+     * cleared or the component is destroyed.
+     */
+  }
+
+  // ==========================================================
+  // ASSOCIATE RESPONSE WITH ORIGINAL PDF
+  // ==========================================================
+
+  private associateDocumentWithMessage(
+    messageId: number,
+    file: File | null,
+    sources: ChatSource[]
+  ): void {
+
+    if (!file || sources.length === 0) {
+      return;
+    }
+
+    this.messageDocuments.set(messageId, file);
+  }
+
+  // ==========================================================
+  // OPEN ORIGINAL PDF SOURCE
+  // ==========================================================
+
+  openSourcePage(
+    page: number,
+    messageId: number
+  ): void {
+
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    this.documentError.set('');
+
+    if (!Number.isInteger(page) || page < 1) {
+
+      this.documentError.set(
+        'Invalid source page number.'
+      );
+
+      return;
+    }
+
+    const file = this.messageDocuments.get(messageId);
+
+    if (!file) {
+
+      this.documentError.set(
+        'The original document is no longer available. ' +
+        'Please upload it again.'
+      );
+
+      return;
+    }
+
+    let pdfUrl = this.documentUrls.get(messageId);
+
+    if (!pdfUrl) {
+
+      pdfUrl = URL.createObjectURL(file);
+
+      this.documentUrls.set(
+        messageId,
+        pdfUrl
+      );
+    }
+
+    const viewerUrl = `${pdfUrl}#page=${page}`;
+
+    /*
+     * The URL belongs to the document associated
+     * with this particular assistant message.
+     *
+     * Do not revoke immediately after opening.
+     * The PDF viewer may still need the URL.
+     */
+
+    const viewer = window.open(
+      viewerUrl,
+      '_blank'
+    );
+
+    if (!viewer) {
+
+      this.documentError.set(
+        'Unable to open the PDF. ' +
+        'Please allow popups for this website.'
+      );
+
+      return;
+    }
+
+    try {
+      viewer.opener = null;
+    } catch {
+      // Some browser environments restrict opener access.
+    }
+  }
+
+  // ==========================================================
+  // RELEASE DOCUMENT REFERENCES
+  // ==========================================================
+
+  private releaseAllDocumentReferences(): void {
+
+    if (typeof window !== 'undefined') {
+
+      for (const url of this.documentUrls.values()) {
+
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    this.documentUrls.clear();
+    this.messageDocuments.clear();
   }
 
   // ==========================================================
@@ -545,6 +645,9 @@ openSourcePage(page: number): void {
 
     const history = this.buildHistory();
 
+    // Capture the exact document used for this request.
+    const requestPolicy = this.selectedPolicyFile();
+
     this.addMessage('user', text);
 
     this.userMessage = '';
@@ -553,15 +656,18 @@ openSourcePage(page: number): void {
     const formData = new FormData();
 
     formData.append('question', text);
-    formData.append('history', JSON.stringify(history));
 
-    const policy = this.selectedPolicyFile();
+    formData.append(
+      'history',
+      JSON.stringify(history)
+    );
 
-    if (policy) {
+    if (requestPolicy) {
+
       formData.append(
         'policy_file',
-        policy,
-        policy.name
+        requestPolicy,
+        requestPolicy.name
       );
     }
 
@@ -579,7 +685,10 @@ openSourcePage(page: number): void {
           response.answer,
           response.sources ?? [],
           response.response_type,
-          response.disclaimer
+          response.disclaimer,
+          response.document_used
+            ? requestPolicy
+            : null
         );
 
         this.isTyping.set(false);
@@ -617,7 +726,8 @@ openSourcePage(page: number): void {
     content: string,
     sources: ChatSource[] = [],
     responseType?: ResponseType,
-    disclaimer?: string
+    disclaimer?: string,
+    sourceDocument: File | null = null
   ): void {
 
     this.messageId++;
@@ -631,6 +741,13 @@ openSourcePage(page: number): void {
       responseType,
       disclaimer
     };
+
+    // Associate evidence with the correct document.
+    this.associateDocumentWithMessage(
+      message.id,
+      sourceDocument,
+      sources
+    );
 
     this.messages.update(current => [
       ...current,
@@ -659,25 +776,34 @@ openSourcePage(page: number): void {
         'I cannot connect to AI Health Guardian. ' +
         'Please check whether FastAPI is running.';
 
+    } else if (error.status === 413) {
+
+      message =
+        'The uploaded PDF or request is too large.';
+
+    } else if (error.status === 429) {
+
+      message =
+        'Too many requests. Please wait a moment ' +
+        'before asking another question.';
+
+    } else if (error.status === 422) {
+
+      message =
+        'The question or uploaded document ' +
+        'could not be processed.';
+
+    } else if (error.status >= 500) {
+
+      message =
+        'The chatbot backend encountered an error. ' +
+        'Please try again.';
+
     } else if (
       typeof error.error?.detail === 'string'
     ) {
 
       message = error.error.detail;
-
-    } else if (error.status === 413) {
-
-      message = 'The uploaded PDF is too large.';
-
-    } else if (error.status === 422) {
-
-      message =
-        'The question or uploaded document could not be processed.';
-
-    } else if (error.status >= 500) {
-
-      message =
-        'The chatbot backend encountered an error. Please try again.';
     }
 
     this.chatError.set(message);
@@ -728,6 +854,9 @@ openSourcePage(page: number): void {
       return;
     }
 
+    // Release all historical document references.
+    this.releaseAllDocumentReferences();
+
     this.messageId++;
 
     this.messages.set([
@@ -742,6 +871,8 @@ openSourcePage(page: number): void {
     ]);
 
     this.chatError.set('');
+    this.documentError.set('');
+
     this.scheduleScroll();
   }
 }

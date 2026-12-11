@@ -1,88 +1,86 @@
+"""
+AI Health Guardian v4.0
+Secure Insurance Claim Analyzer API
+
+Features:
+- Centralized PDF validation
+- File size validation
+- PDF structure validation
+- Password-protected PDF rejection
+- PDF page limit
+- Safe error handling
+- Existing claim analysis preserved
+"""
+
 import pymupdf
 
-from fastapi import APIRouter, UploadFile, File, HTTPException
-from claim_analyzer import analyze_claim
+from fastapi import (
+    APIRouter,
+    UploadFile,
+    File,
+    HTTPException,
+)
 
+from claim_analyzer import analyze_claim
+from security import validate_uploaded_pdf
+
+
+# ============================================================
+# ROUTER CONFIGURATION
+# ============================================================
 
 router = APIRouter(
     prefix="/claim",
-    tags=["Insurance Claim Analyzer"]
+    tags=["Insurance Claim Analyzer"],
 )
 
-MAX_FILE_SIZE = 10 * 1024 * 1024
-MAX_PAGES = 100
 
+# ============================================================
+# CLAIM DOCUMENT ANALYSIS
+# ============================================================
 
 @router.post("/analyze")
 async def analyze_claim_document(
     file: UploadFile = File(...)
 ):
 
-    if not file.filename or not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=400,
-            detail="Only PDF files are allowed"
-        )
+    filename = file.filename
+
+    # Validate the PDF through centralized security.
+    content = await validate_uploaded_pdf(file)
 
     try:
-        content = await file.read(MAX_FILE_SIZE + 1)
-
-        if len(content) > MAX_FILE_SIZE:
-            raise HTTPException(
-                status_code=413,
-                detail="File size must not exceed 10 MB"
-            )
-
-        if not content.startswith(b"%PDF-"):
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid PDF file"
-            )
+        pages = []
 
         with pymupdf.open(
             stream=content,
-            filetype="pdf"
+            filetype="pdf",
         ) as document:
-
-            if document.needs_pass:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Password-protected PDFs are not supported"
-                )
-
-            if document.page_count > MAX_PAGES:
-                raise HTTPException(
-                    status_code=400,
-                    detail="PDF must not exceed 100 pages"
-                )
-
-            pages = []
 
             for page_number, page in enumerate(
                 document,
-                start=1
+                start=1,
             ):
+
                 pages.append({
                     "page": page_number,
-                    "text": page.get_text(sort=True)
+                    "text": page.get_text(sort=True),
                 })
 
+        # Preserve existing claim analysis.
         analysis = analyze_claim(pages)
 
         return {
-            "filename": file.filename,
+            "filename": filename,
             "total_pages": len(pages),
-            "analysis": analysis
+            "analysis": analysis,
         }
 
     except HTTPException:
         raise
 
-    except Exception:
+    except Exception as error:
         raise HTTPException(
             status_code=400,
-            detail="Unable to process claim PDF"
-        )
-
-    finally:
-        await file.close()
+            detail="Unable to process claim PDF",
+        ) from error

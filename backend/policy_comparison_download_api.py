@@ -90,7 +90,7 @@ def download_policy_comparison_pdf(
         # internal implementation details to the client.
         import logging
 
-        logging.exception(
+        logging.error(
             "Policy comparison PDF generation failed"
         )
 

@@ -313,7 +313,7 @@ async def chat_with_insurance_assistant(
 
     except Exception:
 
-        logger.exception(
+        logger.error(
             "Hybrid insurance chatbot processing failed"
         )
 

@@ -1,86 +1,90 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
+"""
+AI Health Guardian v4.0
+Secure Hospital Bill Analyzer API
+
+Features:
+- Centralized PDF validation
+- File size validation
+- PDF structure validation
+- Password-protected PDF rejection
+- PDF page limit
+- Safe error handling
+- Existing hospital bill analysis preserved
+"""
+
 import pymupdf
+
+from fastapi import (
+    APIRouter,
+    UploadFile,
+    File,
+    HTTPException,
+)
 
 from hospital_bill import analyze_hospital_bill
 
+from security import validate_uploaded_pdf
+
+
+# ============================================================
+# ROUTER CONFIGURATION
+# ============================================================
 
 router = APIRouter(
     prefix="/hospital-bill",
-    tags=["Hospital Bill Analyzer"]
+    tags=["Hospital Bill Analyzer"],
 )
 
-MAX_FILE_SIZE = 10 * 1024 * 1024
-MAX_PAGES = 100
 
+# ============================================================
+# HOSPITAL BILL ANALYSIS
+# ============================================================
 
 @router.post("/analyze")
-async def analyze_bill(file: UploadFile = File(...)):
+async def analyze_bill(
+    file: UploadFile = File(...)
+):
 
-    if not file.filename or not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=400,
-            detail="Only PDF files are allowed"
-        )
+    filename = file.filename
+
+    # Validate the uploaded document using security.py.
+    # This returns validated PDF bytes.
+    content = await validate_uploaded_pdf(file)
 
     try:
-        content = await file.read(MAX_FILE_SIZE + 1)
 
-        if len(content) > MAX_FILE_SIZE:
-            raise HTTPException(
-                status_code=413,
-                detail="File size must not exceed 10 MB"
-            )
-
-        if not content.startswith(b"%PDF-"):
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid PDF file"
-            )
+        pages = []
 
         with pymupdf.open(
             stream=content,
-            filetype="pdf"
+            filetype="pdf",
         ) as document:
-
-            if document.needs_pass:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Password-protected PDFs are not supported"
-                )
-
-            if document.page_count > MAX_PAGES:
-                raise HTTPException(
-                    status_code=400,
-                    detail="PDF must not exceed 100 pages"
-                )
-
-            pages = []
 
             for page_number, page in enumerate(
                 document,
-                start=1
+                start=1,
             ):
+
                 pages.append({
                     "page": page_number,
-                    "text": page.get_text(sort=True)
+                    "text": page.get_text(sort=True),
                 })
 
+        # Preserve existing analysis functionality.
         analysis = analyze_hospital_bill(pages)
 
         return {
-            "filename": file.filename,
+            "filename": filename,
             "total_pages": len(pages),
-            "analysis": analysis
+            "analysis": analysis,
         }
 
     except HTTPException:
         raise
 
-    except Exception:
+    except Exception as error:
+
         raise HTTPException(
             status_code=400,
-            detail="Unable to process hospital bill PDF"
-        )
-
-    finally:
-        await file.close()
+            detail="Unable to process hospital bill PDF",
+        ) from error
